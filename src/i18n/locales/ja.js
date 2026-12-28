@@ -10,6 +10,7 @@ export default {
 
     'nav.guide': '? ガイド',
     'nav.tour': 'ツアー',
+    'nav.showcase': '★ デモ集',
     'nav.open': '開く',
     'nav.save': '保存',
     'nav.back': '戻る',
@@ -225,6 +226,18 @@ export default {
     'guide.tryEditor': '▶ エディタで試す',
     'guide.howWorks': 'この例の仕組み:',
 
+    'showcase.title': '実践デモ集',
+    'showcase.sub': 'Easynだけで作られたゲーム・グラフィック・銀行アプリ・アルゴリズム可視化！',
+    'showcase.loadDemo': '▶ 読み込んで試す',
+    'showcase.viewCode': 'コードを見る',
+    'showcase.hideCode': 'コードを閉じる',
+    'showcase.cat.graphics': 'グラフィック',
+    'showcase.cat.algorithm': 'アルゴリズム',
+    'showcase.cat.game': '対話ゲーム',
+    'showcase.cat.finance': '銀行アプリ',
+    'showcase.cat.data': 'データ可視化',
+    'showcase.cat.security': '暗号化',
+
     'welcome.badge': 'インタラクティブ・アセンブリ学習環境',
     'welcome.heading': 'プログラミングを正しいやり方で — 基礎から学ぼう。',
     'welcome.lead': 'CPUを身近な電卓にたとえ、暗号のような略語なしでコードを書けます。ポインタ・スタック・ヒープの動きを1ステップずつ目で見て理解しましょう。',
@@ -398,5 +411,32 @@ export default {
     'random reg, min, max': { desc: '`min`〜`max` のランダム整数を `reg` に格納。' },
     'clear_screen / halt': { desc: 'コンソール消去、またはプログラムの正常終了。' },
     'write [128 + y*8 + x], color': { syntax: '書込 [128 + y*8 + x], 色', desc: '番地 `@128–@191` は8×8のピクセル画面です。ビデオRAMに色番号 `0–15` を書き込むと即座にピクセルが光ります！' },
+  },
+
+  showcaseDemos: {
+    'bouncing-ball': {
+      title: '跳ね返るピクセルボール',
+      summary: '8×8ビデオディスプレイ上のリアルタイム2Dアニメーション！RAMに位置と速度を保持し、4辺の壁で跳ね返りながら光の軌跡を描きます。',
+    },
+    'bubble-sort': {
+      title: 'バブルソート可視化',
+      summary: 'ヒープに8本の棒を並べて、8×8ビデオディスプレイ上で一歩ずつ虹色に整列！RAMと画面の両方で入れ替えを観察できます。',
+    },
+    'guess-number': {
+      title: '秘密の数当てゲーム',
+      summary: '定番の対話ゲーム！`random` で1〜20の秘密の数を決め、コンソール入力で予想を受け取り、大きい・小さいのヒントと回数を表示します。',
+    },
+    'atm-machine': {
+      title: '銀行ATMシミュレータ',
+      summary: 'メニュー操作型の銀行アプリ！静的データに残高を保存し、預け入れ・引き出し・残高不足チェックをリアルタイムに処理します。',
+    },
+    'bar-chart': {
+      title: '売上棒グラフ表示',
+      summary: '四半期データをヒープに確保し、ポインタ演算を使って8×8ビデオディスプレイに4本のカラフルな棒グラフを描画します。',
+    },
+    'caesar-cipher': {
+      title: 'シーザー暗号ツール',
+      summary: 'ポインタによる本格的な文字列暗号化！RAMバッファに入力した文字列を1文字ずつたどり、秘密の鍵だけ文字コードをずらします。',
+    },
   },
 };

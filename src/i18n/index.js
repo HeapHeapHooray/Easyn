@@ -488,6 +488,19 @@ export function getLocalizedGuideItem(syntax, fallback) {
 }
 
 /**
+ * Get localized Showcase demo metadata (`title`, `summary`) by demo ID.
+ * Falls back to the English demo object.
+ * @param {{ id: string, title: string, summary: string }} demo
+ */
+export function getLocalizedShowcaseDemo(demo) {
+  const override = LOCALES[currentLang]?.showcaseDemos?.[demo.id];
+  return {
+    title: localizeInlineCode(override?.title || demo.title),
+    summary: localizeInlineCode(override?.summary || demo.summary),
+  };
+}
+
+/**
  * Get localized Memory Size Ladder entries.
  */
 export function getMemoryLadder() {

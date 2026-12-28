@@ -10,6 +10,7 @@ export default {
 
     'nav.guide': '? Guia',
     'nav.tour': 'Fazer Tour',
+    'nav.showcase': '★ Vitrine',
     'nav.open': 'Abrir',
     'nav.save': 'Salvar',
     'nav.back': 'Voltar',
@@ -225,6 +226,18 @@ export default {
     'guide.tryEditor': '▶ Carregar e testar no editor',
     'guide.howWorks': 'Como este exemplo funciona:',
 
+    'showcase.title': 'Vitrine de Aplicações Reais',
+    'showcase.sub': 'Jogos, gráficos, banco e algoritmos jogáveis construídos totalmente em Easyn!',
+    'showcase.loadDemo': '▶ Carregar e Testar',
+    'showcase.viewCode': 'Ver Código',
+    'showcase.hideCode': 'Ocultar Código',
+    'showcase.cat.graphics': 'Gráficos e Animação',
+    'showcase.cat.algorithm': 'Algoritmo',
+    'showcase.cat.game': 'Jogo Interativo',
+    'showcase.cat.finance': 'App Bancário',
+    'showcase.cat.data': 'Visualização de Dados',
+    'showcase.cat.security': 'Criptografia',
+
     'welcome.badge': 'Ambiente Interativo de Assembly',
     'welcome.heading': 'Aprenda programação do jeito certo — desde a base.',
     'welcome.lead': 'Compare uma CPU a uma calculadora simples, escreva instruções legíveis sem mnemônicos crípticos e veja ponteiros, a pilha e a heap ganharem vida passo a passo.',
@@ -398,5 +411,32 @@ export default {
     'random reg, min, max': { desc: 'Gera um número aleatório inteiro entre `min` e `max` em `reg`.' },
     'clear_screen / halt': { desc: 'Limpa o Console ou encerra o programa de forma limpa.' },
     'write [128 + y*8 + x], color': { syntax: 'gravar [128 + y*8 + x], cor', desc: 'Os endereços `@128–@191` formam uma tela pixelada 8×8. Gravar números de cor `0–15` na Vídeo RAM pinta pixels na tela na hora!' },
+  },
+
+  showcaseDemos: {
+    'bouncing-ball': {
+      title: 'Bola Pixel Quicando',
+      summary: 'Física 2D em tempo real na Tela de Vídeo 8×8! Guarda posição e velocidade na RAM, quica nas quatro paredes e pinta um rastro brilhante.',
+    },
+    'bubble-sort': {
+      title: 'Visualizador de Bubble Sort',
+      summary: 'Aloca 8 barras arco-íris embaralhadas na Heap e ordena passo a passo ao vivo na Tela de Vídeo — veja cada troca acontecer na RAM e nos pixels!',
+    },
+    'guess-number': {
+      title: 'Adivinhe o Número Secreto',
+      summary: 'Um jogo interativo clássico! Usa `random` para sortear um número de 1 a 20, lê seus palpites no Console, dá dicas de maior/menor e conta as tentativas.',
+    },
+    'atm-machine': {
+      title: 'Caixa Eletrônico (ATM)',
+      summary: 'Um aplicativo bancário completo com menu! Guarda seu saldo em Dados Estáticos e suporta depósitos, saques e bloqueio de saldo insuficiente.',
+    },
+    'bar-chart': {
+      title: 'Gráfico de Barras de Vendas',
+      summary: 'Aloca vendas trimestrais na Heap e desenha 4 barras coloridas de largura dupla na Tela de Vídeo usando aritmética de ponteiros.',
+    },
+    'caesar-cipher': {
+      title: 'Cifra de César (Criptografia)',
+      summary: 'Criptografia real byte a byte! Lê sua mensagem em um buffer na RAM e percorre caractere por caractere com um ponteiro somando sua chave secreta.',
+    },
   },
 };

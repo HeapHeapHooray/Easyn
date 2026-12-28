@@ -19,6 +19,7 @@ import { StackView } from './stackView.js';
 import { MemoryView } from './memoryView.js';
 import { ConsoleView } from './consoleView.js';
 import { ReferenceModal, getGuideEntryForKeyword } from './referenceModal.js';
+import { ShowcaseModal } from './showcaseModal.js';
 import { BitsView } from './bitsView.js';
 import { VideoView } from './videoView.js';
 import { WelcomeAndTour } from './tour.js';
@@ -191,6 +192,10 @@ class EasynApp {
       onLoadExample: ({ title, code, panels }) => this.loadGuideExample(title, code, panels),
     });
 
+    this.showcaseModal = new ShowcaseModal({
+      onLoadDemo: ({ id, code, panels }) => this.loadShowcaseDemo(id, code, panels),
+    });
+
     this.bitsView = new BitsView({
       onEditRegister: (reg, val) => {
         this.pause();
@@ -284,6 +289,7 @@ class EasynApp {
       this.bitsView.refreshLocale();
       this.videoView.refreshLocale();
       this.referenceModal.render(this.referenceModal.searchEl.value);
+      this.showcaseModal.render();
       this.applyPanelVisibility();
       this.renderAll();
     });
@@ -641,6 +647,21 @@ class EasynApp {
     }
   }
 
+  loadShowcaseDemo(id, code, recommendedPanels = []) {
+    this.pause();
+    this._loadExternalProgram(`showcase_${id}.easyn`, code, { translatable: true });
+    if (Array.isArray(recommendedPanels) && recommendedPanels.length > 0) {
+      for (const key of recommendedPanels) {
+        if (key in this.panels) this.panels[key] = true;
+      }
+      if (this.panels.heap) this.panels.memory = true;
+      this.applyPanelVisibility();
+    }
+    if (this._isMobileViewport()) {
+      this.setMobileTab('code');
+    }
+  }
+
   /* ------------------------------------------------------------------------ */
   /* Compilation & Execution Controls                                         */
   /* ------------------------------------------------------------------------ */
@@ -933,11 +954,19 @@ class EasynApp {
 
     document.getElementById('btn-open-file').addEventListener('click', () => this.openFile());
     document.getElementById('btn-save-file').addEventListener('click', () => this.saveFile());
-    document.getElementById('btn-reference').addEventListener('click', () => this.referenceModal.toggle());
+    document.getElementById('btn-reference').addEventListener('click', () => {
+      this.showcaseModal.close();
+      this.referenceModal.toggle();
+    });
     document.getElementById('btn-start-tour')?.addEventListener('click', () => {
       this.referenceModal.close();
+      this.showcaseModal.close();
       this.welcomeTour.hideWelcome();
       this.welcomeTour.startTour();
+    });
+    document.getElementById('btn-showcase')?.addEventListener('click', () => {
+      this.referenceModal.close();
+      this.showcaseModal.toggle();
     });
 
     this.btnThemeToggle.addEventListener('click', () => {
@@ -994,6 +1023,7 @@ class EasynApp {
         this.referenceModal.toggle();
       } else if (e.key === 'Escape') {
         this.referenceModal.close();
+        this.showcaseModal.close();
         this.viewPopover.classList.add('hidden');
         this.btnViewMenu.setAttribute('aria-expanded', 'false');
       } else if (e.key === 'F5') {

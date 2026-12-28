@@ -33,6 +33,9 @@
         <button id="btn-start-tour" class="btn btn-secondary btn-sm" title="Take interactive interface tour" data-i18n="nav.tour">
           Take Tour
         </button>
+        <button id="btn-showcase" class="btn btn-showcase btn-sm" title="Explore real-world demo apps" data-i18n="nav.showcase">
+          ★ Showcase
+        </button>
       </div>
 
       <div class="topbar-lesson">
@@ -589,6 +592,23 @@
         <input id="ref-search" type="text" class="text-input" data-i18n-placeholder="guide.searchPlaceholder" placeholder="Search instructions (e.g., allocate, print, function, pointer, sleep)..." />
       </div>
       <div id="ref-content" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= REAL-WORLD SHOWCASE MODAL ================= -->
+  <div id="showcase-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="showcase-title">
+    <div class="modal-dialog showcase-dialog">
+      <div class="modal-header">
+        <div class="modal-brand">
+          <img src="assets/icon_logo.png" alt="" class="modal-icon-logo" aria-hidden="true" />
+          <div>
+            <h2 id="showcase-title" data-i18n="showcase.title">Real-World Showcase</h2>
+            <p class="modal-sub" data-i18n="showcase.sub">Playable games, graphics, finance &amp; algorithm apps built completely in Easyn!</p>
+          </div>
+        </div>
+        <button id="btn-close-showcase" class="btn btn-ghost" data-i18n="guide.close">&times; Close</button>
+      </div>
+      <div id="showcase-content" class="modal-body"></div>
     </div>
   </div>
 

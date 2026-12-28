@@ -10,6 +10,7 @@ export default {
 
     'nav.guide': '? 指南',
     'nav.tour': '界面导览',
+    'nav.showcase': '★ 实战演示',
     'nav.open': '打开',
     'nav.save': '保存',
     'nav.back': '回退',
@@ -225,6 +226,18 @@ export default {
     'guide.tryEditor': '▶ 载入编辑器试运行',
     'guide.howWorks': '示例说明：',
 
+    'showcase.title': '真实应用实战展厅',
+    'showcase.sub': '完全用 Easyn 编写的可玩游戏、像素图形、银行系统与算法可视化！',
+    'showcase.loadDemo': '▶ 加载并运行',
+    'showcase.viewCode': '查看代码',
+    'showcase.hideCode': '收起代码',
+    'showcase.cat.graphics': '图形与动画',
+    'showcase.cat.algorithm': '算法可视化',
+    'showcase.cat.game': '互动游戏',
+    'showcase.cat.finance': '金融应用',
+    'showcase.cat.data': '数据图表',
+    'showcase.cat.security': '密码学',
+
     'welcome.badge': '交互式汇编编程学习环境',
     'welcome.heading': '用正确的方式学编程 — 从零打好根基。',
     'welcome.lead': '把 CPU 比作一台简单的计算器，用清晰易懂的英文单词写代码，告别晦涩缩写与中断号，一步步亲眼看清指针、栈与堆的运行原理。',
@@ -398,5 +411,32 @@ export default {
     'random reg, min, max': { desc: '生成 `min` 到 `max` 之间的随机整数存入 `reg`。' },
     'clear_screen / halt': { desc: '清空控制台输出，或正常停止程序运行。' },
     'write [128 + y*8 + x], color': { syntax: '写入 [128 + y*8 + x], 颜色', desc: '内存地址 `@128–@191` 组成 8×8 像素视频显示器。向显存写入 `0–15` 的颜色值即可立即点亮像素！' },
+  },
+
+  showcaseDemos: {
+    'bouncing-ball': {
+      title: '弹跳像素球动画',
+      summary: '在 8×8 视频显示器上运行的实时 2D 物理动画！在内存中跟踪位置与速度，撞墙反弹并留下酷炫的轨迹。',
+    },
+    'bubble-sort': {
+      title: '冒泡排序可视化',
+      summary: '在堆内存分配 8 根乱序彩虹柱，并在 8×8 视频显示器上实时排序 — 同时观察内存交换与像素重绘！',
+    },
+    'guess-number': {
+      title: '猜数字互动游戏',
+      summary: '经典终端互动游戏！用 `random` 生成 1–20 的秘密数字，在控制台接收猜测并给出偏大/偏小提示和次数统计。',
+    },
+    'atm-machine': {
+      title: 'ATM 自动取款机',
+      summary: '菜单驱动的真实银行状态机！将账户余额存放在静态数据区，支持存款、取款和余额不足拦截。',
+    },
+    'bar-chart': {
+      title: '季度销售柱状图',
+      summary: '在堆上分配 4 个季度销售数据，通过指针运算在 8×8 视频显示器上自下而上绘制 4 根彩色双宽柱条。',
+    },
+    'caesar-cipher': {
+      title: '凯撒密码加密器',
+      summary: '底层字节级字符串加密！将消息读入静态内存缓冲区，移动指针逐字符按密钥偏移 UNICODE 编码生成密文。',
+    },
   },
 };

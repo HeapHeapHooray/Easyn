@@ -10,6 +10,7 @@ export default {
 
     'nav.guide': '? Guide',
     'nav.tour': 'Take Tour',
+    'nav.showcase': '★ Showcase',
     'nav.open': 'Open',
     'nav.save': 'Save',
     'nav.back': 'Back',
@@ -224,6 +225,18 @@ export default {
     'guide.insertShort': '+ Insert Short Snippet',
     'guide.tryEditor': '▶ Load & Try in Editor',
     'guide.howWorks': 'How this example works:',
+
+    'showcase.title': 'Real-World Showcase',
+    'showcase.sub': 'Playable games, graphics, finance & algorithm apps built completely in Easyn!',
+    'showcase.loadDemo': '▶ Load & Try',
+    'showcase.viewCode': 'View Code',
+    'showcase.hideCode': 'Hide Code',
+    'showcase.cat.graphics': 'Graphics & Animation',
+    'showcase.cat.algorithm': 'Algorithm',
+    'showcase.cat.game': 'Interactive Game',
+    'showcase.cat.finance': 'Banking App',
+    'showcase.cat.data': 'Data Visualization',
+    'showcase.cat.security': 'Cryptography',
 
     'welcome.badge': 'Interactive Assembly Playground',
     'welcome.heading': 'Learn programming the right way — from the ground up.',

@@ -10,6 +10,7 @@ export default {
 
     'nav.guide': '? Anleitung',
     'nav.tour': 'Tour starten',
+    'nav.showcase': '★ Beispiele',
     'nav.open': 'Öffnen',
     'nav.save': 'Speichern',
     'nav.back': 'Zurück',
@@ -225,6 +226,18 @@ export default {
     'guide.tryEditor': '▶ Im Editor laden & testen',
     'guide.howWorks': 'So funktioniert dieses Beispiel:',
 
+    'showcase.title': 'Praxis-Showcase',
+    'showcase.sub': 'Spielbare Games, Grafik-, Finanz- & Algorithmus-Apps komplett in Easyn!',
+    'showcase.loadDemo': '▶ Laden & Testen',
+    'showcase.viewCode': 'Code anzeigen',
+    'showcase.hideCode': 'Code ausblenden',
+    'showcase.cat.graphics': 'Grafik & Animation',
+    'showcase.cat.algorithm': 'Algorithmus',
+    'showcase.cat.game': 'Interaktives Spiel',
+    'showcase.cat.finance': 'Banking-App',
+    'showcase.cat.data': 'Datenvisualisierung',
+    'showcase.cat.security': 'Kryptografie',
+
     'welcome.badge': 'Interaktive Assembly-Lernumgebung',
     'welcome.heading': 'Programmieren richtig lernen — von Grund auf.',
     'welcome.lead': 'Vergleiche eine CPU mit einem Taschenrechner, schreibe verständliche Befehle ohne kryptische Kürzel und erlebe Zeiger, Stack und Heap Schritt für Schritt.',
@@ -398,5 +411,32 @@ export default {
     'random reg, min, max': { desc: 'Erzeugt eine Zufallszahl zwischen `min` und `max` in `reg`.' },
     'clear_screen / halt': { desc: 'Leert die Konsole oder beendet das Programm sauber.' },
     'write [128 + y*8 + x], color': { syntax: 'schreibe [128 + y*8 + x], farbe', desc: 'Die RAM-Adressen `@128–@191` bilden ein 8×8-Pixel-Video-Display. Farbnummern `0–15` im Video-RAM malen sofort Pixel auf den Bildschirm!' },
+  },
+
+  showcaseDemos: {
+    'bouncing-ball': {
+      title: 'Hüpfender Pixelball',
+      summary: '2D-Spielephysik in Echtzeit auf dem 8×8-Video-Display! Speichert Position und Geschwindigkeit im RAM, prallt an allen vier Wänden ab und zeichnet eine Leuchtspur.',
+    },
+    'bubble-sort': {
+      title: 'Bubble-Sort-Visualisierer',
+      summary: 'Allokiert 8 unsortierte Regenbogen-Balken auf dem Heap und sortiert sie Schritt für Schritt live auf dem 8×8-Video-Display — beobachte jeden Tausch im RAM und in Pixeln!',
+    },
+    'guess-number': {
+      title: 'Geheimzahl raten',
+      summary: 'Ein klassisches interaktives Spiel! Wählt mit `random` eine geheime Zahl zwischen 1 und 20, liest deine Tipps über die Konsole ein, gibt Höher/Tiefer-Hinweise und zählt Versuche.',
+    },
+    'atm-machine': {
+      title: 'Geldautomat (ATM)',
+      summary: 'Ein menügesteuerter Banking-Automat! Speichert deinen Kontostand in Statischen Daten und unterstützt Einzahlungen, Abhebungen und Kontoschutz.',
+    },
+    'bar-chart': {
+      title: 'Umsatz-Balkendiagramm',
+      summary: 'Speichert Quartalszahlen auf dem Heap und zeichnet 4 farbige, doppelt breite Balken per Zeigerarithmetik auf dem 8×8-Video-Display.',
+    },
+    'caesar-cipher': {
+      title: 'Caesar-Verschlüsselung',
+      summary: 'Echte Textkryptografie auf Byte-Ebene! Liest dein Wort in einen RAM-Puffer und verschiebt jedes Zeichen mit einem Zeiger um deinen geheimen Schlüssel.',
+    },
   },
 };
