@@ -67,9 +67,13 @@ class EasynApp {
 
     // Start in calm Essential mode so only Code, Console & Calculator show on open
     this.panels = { ...ESSENTIAL_PANELS };
+    this.mobileTab = 'code';
 
     // DOM elements
     this.workspaceEl = document.getElementById('workspace');
+    this.mobileTabsEl = document.getElementById('mobile-tabs');
+    this.dotTabCalc = document.getElementById('dot-tab-calc');
+    this.dotTabMemory = document.getElementById('dot-tab-memory');
     this.paneMemoryEl = document.getElementById('pane-memory');
     this.bitsPanelEl = document.getElementById('bits-panel');
     this.stackPanelEl = document.getElementById('stack-panel');
@@ -174,11 +178,49 @@ class EasynApp {
     this._populateLessons();
     this._bindControls();
     this._bindViewControls();
+    this._bindMobileTabs();
     this._bindKeyboardAndDesktop();
     this.applyPanelVisibility();
 
     // Load Lesson 1 on startup (calm Essential view!)
     this.loadLesson(CURRICULUM[0].id);
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Mobile Tab Navigation (<= 860px)                                         */
+  /* ------------------------------------------------------------------------ */
+
+  _isMobileViewport() {
+    return window.matchMedia('(max-width: 860px)').matches;
+  }
+
+  setMobileTab(tab) {
+    if (!['code', 'calc', 'memory'].includes(tab)) return;
+    this.mobileTab = tab;
+    this.workspaceEl.dataset.mobileTab = tab;
+
+    // On mobile, tapping the RAM Memory tab automatically enables the Memory Map so it's never empty
+    if (tab === 'memory' && !this.panels.memory) {
+      this.setPanelVisible('memory', true);
+    }
+
+    if (this.mobileTabsEl) {
+      this.mobileTabsEl.querySelectorAll('.mobile-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mobileTab === tab);
+      });
+    }
+
+    if (tab === 'calc' && this.dotTabCalc) this.dotTabCalc.classList.add('hidden');
+    if (tab === 'memory' && this.dotTabMemory) this.dotTabMemory.classList.add('hidden');
+  }
+
+  _bindMobileTabs() {
+    if (!this.mobileTabsEl) return;
+    this.mobileTabsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mobile-tab');
+      if (!btn) return;
+      this.setMobileTab(btn.dataset.mobileTab);
+    });
   }
 
   /* ------------------------------------------------------------------------ */
@@ -318,7 +360,11 @@ class EasynApp {
     // Quick reveal chips inside the calm Essential tray
     this.exploreMoreCardEl.querySelectorAll('[data-quick-panel]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.setPanelVisible(btn.dataset.quickPanel, true);
+        const key = btn.dataset.quickPanel;
+        this.setPanelVisible(key, true);
+        if (this._isMobileViewport() && (key === 'memory' || key === 'heap')) {
+          this.setMobileTab('memory');
+        }
       });
     });
 
@@ -332,11 +378,20 @@ class EasynApp {
     // Lesson-specific 1-click panel reveal button
     this.btnLessonRevealPanels.addEventListener('click', () => {
       if (!this.currentLesson?.recommendedPanels) return;
-      for (const key of this.currentLesson.recommendedPanels) {
+      const rec = this.currentLesson.recommendedPanels;
+      for (const key of rec) {
         this.panels[key] = true;
       }
       if (this.panels.heap) this.panels.memory = true;
       this.applyPanelVisibility();
+
+      if (this._isMobileViewport()) {
+        if (rec.includes('bitsLab') || rec.includes('stack')) {
+          this.setMobileTab('calc');
+        } else if (rec.includes('memory') || rec.includes('heap')) {
+          this.setMobileTab('memory');
+        }
+      }
     });
   }
 
@@ -450,6 +505,9 @@ class EasynApp {
       }
       if (this.panels.heap) this.panels.memory = true;
       this.applyPanelVisibility();
+    }
+    if (this._isMobileViewport()) {
+      this.setMobileTab('code');
     }
   }
 
@@ -686,6 +744,16 @@ class EasynApp {
     this.memoryView.render(state);
     this.consoleView.render(state);
     this._updateControlButtons();
+
+    // Pulse mobile tab indicator dots when off-screen tabs update
+    if (this._isMobileViewport()) {
+      if (this.dotTabCalc && this.mobileTab !== 'calc' && state.changedRegisters.length > 0) {
+        this.dotTabCalc.classList.remove('hidden');
+      }
+      if (this.dotTabMemory && this.mobileTab !== 'memory' && state.changedAddresses.length > 0) {
+        this.dotTabMemory.classList.remove('hidden');
+      }
+    }
   }
 
   _updateControlButtons() {

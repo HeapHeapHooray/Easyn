@@ -2078,13 +2078,355 @@ body.theme-dark ::-webkit-scrollbar-thumb:hover {
   background: #465594;
 }
 
+/* ======================== MOBILE TAB BAR (HIDDEN ON DESKTOP) ======================== */
+.mobile-tabs {
+  display: none;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.mobile-tab {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.mobile-tab.active {
+  background: var(--brand-grad);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(43, 124, 233, 0.26);
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-aqua-bright);
+  box-shadow: 0 0 8px var(--brand-aqua-bright);
+}
+
+/* ======================== TABLET BREAKPOINT (861px - 1120px) ======================== */
 @media (max-width: 1120px) {
-  .workspace {
-    grid-template-columns: 1fr 1fr;
+  .workspace,
+  .workspace.mode-2col {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+    max-width: none;
     overflow-y: auto;
   }
+
+  .pane {
+    overflow: visible;
+  }
+
+  .editor-panel {
+    min-height: 290px;
+  }
+
+  .console-panel {
+    min-height: 170px;
+  }
+
   .pane-right {
     grid-column: 1 / -1;
-    min-height: 360px;
+    min-height: 380px;
+  }
+}
+
+/* ======================== MOBILE BREAKPOINT (<= 860px) ======================== */
+@media (max-width: 860px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    height: 100dvh;
+  }
+
+  /* Compact, touch-friendly 2-row topbar */
+  .topbar {
+    padding: 7px 10px;
+    gap: 7px;
+  }
+
+  .topbar-brand {
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .brand-title-logo {
+    height: 24px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .topbar-actions {
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .repo-link-text {
+    display: none;
+  }
+
+  .topbar-lesson {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .topbar-lesson .select-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+
+  .topbar-controls {
+    order: 4;
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .topbar-controls .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .speed-control {
+    flex: 1 1 100%;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 6px 2px 0;
+    justify-content: space-between;
+  }
+
+  .speed-control input[type='range'] {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Wrapping, readable narrator bar on phones */
+  .narrator-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 7px 10px;
+  }
+
+  .narrator-main {
+    align-items: flex-start;
+  }
+
+  .narration-text {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 12px;
+    line-height: 1.38;
+  }
+
+  .timeline-scrubber {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .timeline-scrubber input[type='range'] {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Show Mobile Tab Switcher */
+  .mobile-tabs {
+    display: flex;
+  }
+
+  /* Single-column scrollable tab workspace */
+  .workspace,
+  .workspace.mode-2col {
+    display: block;
+    padding: 8px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pointer-overlay {
+    display: none !important;
+  }
+
+  .pane {
+    display: none;
+    overflow: visible;
+    padding-bottom: 20px;
+  }
+
+  .workspace[data-mobile-tab='code'] .pane-left {
+    display: flex;
+  }
+
+  .workspace[data-mobile-tab='calc'] .pane-middle {
+    display: flex;
+  }
+
+  .workspace[data-mobile-tab='memory'] .pane-right {
+    display: flex !important;
+  }
+
+  /* Comfortable mobile panel heights */
+  .editor-panel {
+    flex: none;
+    min-height: 300px;
+    height: 44dvh;
+  }
+
+  .editor-highlight,
+  .editor-textarea {
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .editor-gutter {
+    width: 42px;
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  .gutter-line,
+  .code-line-bg {
+    height: 22px;
+    min-height: 22px;
+  }
+
+  .console-panel {
+    flex: none;
+    min-height: 190px;
+  }
+
+  .console-input-row .text-input {
+    font-size: 15px;
+    padding: 7px 9px;
+  }
+
+  .stack-panel {
+    min-height: 280px;
+  }
+
+  .bits-panel {
+    max-height: none;
+  }
+
+  .memory-panel {
+    min-height: 460px;
+  }
+
+  .memory-grid {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
+
+  .memory-filters {
+    flex-wrap: wrap;
+  }
+
+  .panel-hint {
+    display: none;
+  }
+
+  /* Floating responsive Panels Popover (never clips left edge!) */
+  .view-popover {
+    position: fixed;
+    top: 52px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: 75dvh;
+    overflow-y: auto;
+  }
+
+  /* Full-width bottom-sheet Language Guide modal on phones */
+  .modal-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-dialog {
+    width: 100%;
+    max-height: 92dvh;
+    height: 92dvh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .modal-header {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-search-bar,
+  .modal-body {
+    padding: 10px 14px;
+  }
+
+  .ref-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .ref-usage-code {
+    font-size: 12px;
+  }
+}
+
+/* Extra-narrow phone polish (<= 440px) */
+@media (max-width: 440px) {
+  .bits-switches {
+    gap: 2px;
+  }
+
+  .bit-switch {
+    padding: 4px 1px;
+  }
+
+  .bit-weight {
+    font-size: 8.5px;
+  }
+
+  .bit-digit {
+    font-size: 12.5px;
+  }
+
+  .ladder-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .ladder-note {
+    grid-column: 1 / -1;
+    font-size: 10px;
+  }
+
+  .view-count-badge {
+    display: none;
   }
 }
