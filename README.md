@@ -3,6 +3,8 @@
 </p>
 
 <p align="center">
+  <a href="https://easyn.vercel.app/"><strong>Try Live Online: easyn.vercel.app</strong></a>
+  &nbsp;&bull;&nbsp;
   <a href="https://github.com/HeapHeapHooray/Easyn"><strong>github.com/HeapHeapHooray/Easyn</strong></a>
 </p>
 
@@ -36,7 +38,10 @@ Most beginners either start so high-level that **pointers, stack frames, and hea
 
 ## Quick Start
 
-### Prerequisites
+### Try It Online (No Install Needed)
+Easyn Studio is hosted live on the web at **[https://easyn.vercel.app/](https://easyn.vercel.app/)** — works on desktop and mobile browsers right out of the box!
+
+### Prerequisites (Local Desktop App)
 - **Node.js 18+** (includes `npm`) to run the Electron desktop app and automated tests.
 
 ### Run the Electron Desktop App
