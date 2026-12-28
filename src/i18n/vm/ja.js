@@ -10,6 +10,7 @@ export default {
   'vm.bytePlural': 'バイト',
   'vm.zone.data': '静的データ',
   'vm.zone.heap': 'ヒープ',
+  'vm.zone.vram': 'ビデオRAM',
   'vm.zone.stack': 'スタック',
   'vm.none': 'なし',
   'vm.endLabel': '終了',
@@ -26,6 +27,7 @@ export default {
   'vm.wrapToBit': '（{bitWidth}ビットに折り返し）',
   'vm.editRegister': '手動編集: レジスタ {reg} を {val}{wrapNote} に変更しました。',
   'vm.editMemory': '手動編集: メモリセル @{addr}（{zone}）に {val}{wrapNote} を書き込みました。',
+  'vm.clearedVideo': 'ビデオRAM（@128–@191）を消去しました — 全64ピクセルがオフになりました。',
 
   'vm.wokeHalt': '{secs} 秒の待機から復帰しました。プログラム終了！',
   'vm.wokeReady': '{secs} 秒の待機から復帰しました。次の命令を実行できます。',

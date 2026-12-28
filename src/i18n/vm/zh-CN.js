@@ -10,6 +10,7 @@ export default {
   'vm.bytePlural': '字节',
   'vm.zone.data': '静态数据',
   'vm.zone.heap': '堆',
+  'vm.zone.vram': '显存',
   'vm.zone.stack': '栈',
   'vm.none': '无',
   'vm.endLabel': '结束',
@@ -26,6 +27,7 @@ export default {
   'vm.wrapToBit': '（已回绕至 {bitWidth} 位）',
   'vm.editRegister': '交互编辑：你手动将寄存器 {reg} 修改为 {val}{wrapNote}。',
   'vm.editMemory': '交互编辑：你手动将 {val} 写入了内存格 @{addr}（{zone}）{wrapNote}。',
+  'vm.clearedVideo': '已清空显存 (@128–@191) — 全部 64 个像素已熄灭。',
 
   'vm.wokeHalt': '休眠 {secs} 秒后唤醒。程序已结束！',
   'vm.wokeReady': '休眠 {secs} 秒后唤醒。准备执行下一条指令。',

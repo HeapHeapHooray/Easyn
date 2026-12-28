@@ -38,4 +38,5 @@ export default {
   'input_text [addr] [, max_len]': 'Reserviert einen 16-Zellen-Puffer in Statischen Daten, liest deinen Namen direkt in den RAM und begrüßt dich!',
   'random reg, min, max': 'Simuliert das Würfeln mit zwei 6-seitigen Würfeln und addiert beide mit der ALU!',
   'clear_screen / halt': 'Gibt eine kurze Nachricht aus, wartet eine halbe Sekunde, leert die Konsole mit `clear_screen`, gibt neuen Text aus und stoppt sauber mit `halt`.',
+  'write [128 + y*8 + x], color': 'Zeichnet eine diagonale Linie von Cyan bis Pink auf dem 8×8-Video-Display, indem ein VRAM-Zeiger bei jedem Schritt um +9 weiterwandert (`+8` eine Zeile runter, `+1` eine Spalte nach rechts)!',
 };

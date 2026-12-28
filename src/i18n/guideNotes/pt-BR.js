@@ -38,4 +38,5 @@ export default {
   'input_text [addr] [, max_len]': 'Reserva um buffer de 16 células em Dados Estáticos, lê seu nome direto na RAM e cumprimenta você!',
   'random reg, min, max': 'Simula rolar dois dados de 6 lados e soma os valores na ULA!',
   'clear_screen / halt': 'Imprime uma mensagem temporária, espera meio segundo, limpa o Console com `clear_screen`, imprime uma nova mensagem e encerra com `halt`.',
+  'write [128 + y*8 + x], color': 'Desenha uma linha diagonal de ciano a rosa na Tela de Vídeo 8×8 somando +9 a um ponteiro da VRAM a cada passo (`+8` desce uma linha, `+1` vai para a coluna ao lado)!',
 };

@@ -20,6 +20,7 @@ import { MemoryView } from './memoryView.js';
 import { ConsoleView } from './consoleView.js';
 import { ReferenceModal, getGuideEntryForKeyword } from './referenceModal.js';
 import { BitsView } from './bitsView.js';
+import { VideoView } from './videoView.js';
 import { WelcomeAndTour } from './tour.js';
 import {
   LANGUAGES,
@@ -33,6 +34,7 @@ import {
 } from '../i18n/index.js';
 
 const PANEL_LABEL_KEYS = {
+  video: 'panels.video.name',
   bitsLab: 'panels.bitsLab.name',
   memory: 'panels.memory.name',
   stack: 'panels.stack.name',
@@ -44,6 +46,7 @@ const PANEL_LABEL_KEYS = {
 };
 
 const ESSENTIAL_PANELS = {
+  video: false,
   bitsLab: false,
   memory: false,
   stack: false,
@@ -55,6 +58,7 @@ const ESSENTIAL_PANELS = {
 };
 
 const ALL_PANELS = {
+  video: true,
   bitsLab: true,
   memory: true,
   stack: true,
@@ -88,6 +92,7 @@ class EasynApp {
     this.dotTabCalc = document.getElementById('dot-tab-calc');
     this.dotTabMemory = document.getElementById('dot-tab-memory');
     this.paneMemoryEl = document.getElementById('pane-memory');
+    this.videoPanelEl = document.getElementById('video-panel');
     this.bitsPanelEl = document.getElementById('bits-panel');
     this.stackPanelEl = document.getElementById('stack-panel');
     this.heapSubpanelEl = document.getElementById('heap-subpanel');
@@ -194,6 +199,24 @@ class EasynApp {
       },
     });
 
+    this.videoView = new VideoView({
+      onPaintPixel: (addr, colorIdx) => {
+        this.pause();
+        this.vm.editMemoryCell(addr, colorIdx);
+        this.renderAll();
+      },
+      onClearVideo: () => {
+        this.pause();
+        this.vm.clearVideoMemory();
+        this.renderAll();
+      },
+      onSpotlightAddress: (addr, sourceId, label) => {
+        if (!this.panels.memory) return;
+        this.memoryView.revealAddress(addr, sourceId, label);
+      },
+      onClearSpotlight: () => this.memoryView.setPointerHover(null),
+    });
+
     this.welcomeTour = new WelcomeAndTour({
       getPanels: () => this.panels,
       setPanels: (nextPanels) => this.setPanelPreset(nextPanels),
@@ -209,6 +232,7 @@ class EasynApp {
     this._bindKeyboardAndDesktop();
     applyDomTranslations();
     this.bitsView.refreshLocale();
+    this.videoView.refreshLocale();
     this.applyPanelVisibility();
 
     // Load Lesson 1 on startup (calm Essential view!) and always show Welcome page
@@ -258,6 +282,7 @@ class EasynApp {
       }
       this.editor.render();
       this.bitsView.refreshLocale();
+      this.videoView.refreshLocale();
       this.referenceModal.render(this.referenceModal.searchEl.value);
       this.applyPanelVisibility();
       this.renderAll();
@@ -336,7 +361,8 @@ class EasynApp {
     this.workspaceEl.classList.toggle('mode-2col', !p.memory);
     this.heapSubpanelEl.classList.toggle('hidden', !p.heap);
 
-    // Column 2: Optional Bits Lab, Stack Panel & CPU Pointer Registers (IP/SP/FP)
+    // Column 2: Optional Video Display, Bits Lab, Stack Panel & CPU Pointer Registers (IP/SP/FP)
+    this.videoPanelEl.classList.toggle('hidden', !p.video);
     this.bitsPanelEl.classList.toggle('hidden', !p.bitsLab);
     this.stackPanelEl.classList.toggle('hidden', !p.stack);
     this.specialRegsEl.classList.toggle('hidden', !p.cpuPointers);
@@ -356,7 +382,7 @@ class EasynApp {
     });
 
     // Update topbar badge ("Essential", "All On", or "+N Extra")
-    const optionalKeys = ['bitsLab', 'memory', 'stack', 'heap', 'cpuPointers', 'timeTravel', 'fileTools'];
+    const optionalKeys = ['video', 'bitsLab', 'memory', 'stack', 'heap', 'cpuPointers', 'timeTravel', 'fileTools'];
     const openCount = optionalKeys.filter((k) => p[k]).length;
     if (openCount === 0) {
       this.viewCountBadge.textContent = t('panels.essential');
@@ -366,7 +392,7 @@ class EasynApp {
       this.viewCountBadge.textContent = t('panels.extraCount', { count: openCount });
     }
 
-    // Update calm "Want to look deeper?" tray (only show chips for hidden panels; hide tray when Stack is open)
+    // Update calm "Want to look deeper?" tray (only show chips for hidden panels; hide tray when Stack/Bits/Video is open)
     const quickChips = this.exploreMoreCardEl.querySelectorAll('[data-quick-panel]');
     let visibleChips = 0;
     quickChips.forEach((chip) => {
@@ -375,7 +401,7 @@ class EasynApp {
       chip.classList.toggle('hidden', !shouldShow);
       if (shouldShow) visibleChips++;
     });
-    this.exploreMoreCardEl.classList.toggle('hidden', p.stack || p.bitsLab || visibleChips === 0);
+    this.exploreMoreCardEl.classList.toggle('hidden', p.video || p.stack || p.bitsLab || visibleChips === 0);
 
     this._updateLessonPanelHint();
     requestAnimationFrame(() => this.memoryView.drawPointerOverlay());
@@ -466,7 +492,7 @@ class EasynApp {
       this.applyPanelVisibility();
 
       if (this._isMobileViewport()) {
-        if (rec.includes('bitsLab') || rec.includes('stack')) {
+        if (rec.includes('video') || rec.includes('bitsLab') || rec.includes('stack')) {
           this.setMobileTab('calc');
         } else if (rec.includes('memory') || rec.includes('heap')) {
           this.setMobileTab('memory');
@@ -528,6 +554,14 @@ class EasynApp {
     this.baseSourceCode = lesson.code;
     this.isUserModified = false;
     this.editor.setCode(translateCodeComments(lesson.code));
+
+    if (Array.isArray(lesson.autoOpenPanels) && lesson.autoOpenPanels.length > 0) {
+      for (const key of lesson.autoOpenPanels) {
+        if (key in this.panels) this.panels[key] = true;
+      }
+      this.applyPanelVisibility();
+    }
+
     this.compileAndReset();
   }
 
@@ -835,6 +869,7 @@ class EasynApp {
 
     // 4. Panels
     this.registersView.render(state);
+    this.videoView.render(state);
     this.bitsView.render(state);
     this.stackView.render(state);
     this.memoryView.render(state);

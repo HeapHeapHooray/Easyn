@@ -86,4 +86,5 @@ export default {
   'Total: ': 'Total: ',
   'This message will vanish in 0.6s...': 'Esta mensagem vai sumir em 0,6s...',
   'Fresh screen! Stopping with halt.': 'Tela limpa! Parando com parar.',
+  'Look at the Video Display!': 'Olhe para a Tela de Vídeo!',
 };

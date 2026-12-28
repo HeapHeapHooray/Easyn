@@ -3,8 +3,8 @@
  * @description Interactive 256-cell Unified RAM Map, Heap Block Inspector, and Live SVG Pointer Tracer.
  *
  * Features:
- *  - Shows Static Data (@0-63), Heap (@64-159), and Stack (@160-255) with zone usage counters.
- *  - Filter modes: Active Cells (uncluttered!), All 256, Data, Heap, Stack.
+ *  - Shows Static Data (@0-63), Heap (@64-127), Video RAM (@128-191), and Stack (@192-255) with zone usage counters.
+ *  - Filter modes: Active Cells (uncluttered!), All 256, Static Data, Heap, Video RAM, Stack.
  *  - Click ANY cell to edit its value directly in RAM!
  *  - Hover any cell that holds a pointer (or any Register holding a pointer) to draw a live
  *    curved pink SVG arrow pointing directly to the destination memory cell.
@@ -15,7 +15,10 @@ import {
   INITIAL_SP,
   MEMORY_SIZE,
   MEMORY_ZONES,
+  VIDEO_START,
+  VIDEO_WIDTH,
   getMemoryZone,
+  getVideoColor,
   toBinaryWidth,
   toHex,
   toPrintableChar,
@@ -47,6 +50,7 @@ export class MemoryView {
 
     this.usageDataEl = document.getElementById('usage-data');
     this.usageHeapEl = document.getElementById('usage-heap');
+    this.usageVramEl = document.getElementById('usage-vram');
     this.usageStackEl = document.getElementById('usage-stack');
 
     this.formatSelect = document.getElementById('memory-format');
@@ -81,6 +85,7 @@ export class MemoryView {
       all: { title: 'memory.info.all.title', desc: 'memory.info.all.desc', cls: 'zone-all' },
       data: { title: 'memory.info.data.title', desc: 'memory.info.data.desc', cls: 'zone-data' },
       heap: { title: 'memory.info.heap.title', desc: 'memory.info.heap.desc', cls: 'zone-heap' },
+      vram: { title: 'memory.info.vram.title', desc: 'memory.info.vram.desc', cls: 'zone-vram' },
       stack: { title: 'memory.info.stack.title', desc: 'memory.info.stack.desc', cls: 'zone-stack' },
     };
     const info = keyMap[this.filter] || keyMap.active;
@@ -180,10 +185,15 @@ export class MemoryView {
     const heapUsed = state.heapBlocks
       .filter((b) => b.allocated)
       .reduce((acc, b) => acc + b.size, 0);
+    let vramUsed = 0;
+    for (let a = MEMORY_ZONES.VRAM.start; a <= MEMORY_ZONES.VRAM.end; a++) {
+      if (state.memory[a] !== 0) vramUsed++;
+    }
     const stackUsed = Math.max(0, INITIAL_SP - state.registers.SP);
 
     this.usageDataEl.textContent = String(dataUsed);
     this.usageHeapEl.textContent = String(heapUsed);
+    if (this.usageVramEl) this.usageVramEl.textContent = String(vramUsed);
     this.usageStackEl.textContent = String(stackUsed);
 
     // 2. Select addresses to display based on filter
@@ -203,6 +213,7 @@ export class MemoryView {
       if (this.filter === 'active' && !isActive) continue;
       if (this.filter === 'data' && zone !== 'data') continue;
       if (this.filter === 'heap' && zone !== 'heap') continue;
+      if (this.filter === 'vram' && zone !== 'vram') continue;
       if (this.filter === 'stack' && zone !== 'stack') continue;
 
       addresses.push(addr);
@@ -259,6 +270,13 @@ export class MemoryView {
   }
 
   _localizeCellLabel(meta, zone, addr) {
+    if (zone === 'vram') {
+      const px = (addr - VIDEO_START) % VIDEO_WIDTH;
+      const py = Math.floor((addr - VIDEO_START) / VIDEO_WIDTH);
+      if (!meta || meta.kind === 'manual' || meta.kind === 'value') {
+        return `px(${px},${py})`;
+      }
+    }
     if (!meta) return t(`memory.cellZone.${zone}`);
     if (meta.kind === 'return-address') return t('memory.meta.returnAddr');
     if (meta.kind === 'saved-frame') return t('memory.meta.savedFp');
@@ -310,6 +328,10 @@ export class MemoryView {
     const ptrBadge = ptrInfo
       ? `<span class="ptr-chip" style="font-size:9px;padding:0 4px;" title="${escapeHtml(t('memory.ptrBadgeTitle', { addr: ptrInfo.targetAddr }))}">&#8599;@${ptrInfo.targetAddr}</span>`
       : '';
+    const vramDot =
+      zone === 'vram'
+        ? `<span class="mem-vram-swatch" style="background:${getVideoColor(val).color};" title="Color #${getVideoColor(val).index}"></span>`
+        : '';
 
     const valHtml =
       this.editingAddr === addr
@@ -332,7 +354,7 @@ export class MemoryView {
       <div class="${classes}" id="mem-cell-${addr}" data-addr="${addr}" ${ptrInfo ? `data-ptr-target="${ptrInfo.targetAddr}"` : ''} title="${escapeHtml(cellTitle)}">
         <div class="mem-cell-top">
           <span>@${addr}</span>
-          <span class="mem-markers">${markers.join('')}${ptrBadge}</span>
+          <span class="mem-markers">${vramDot}${markers.join('')}${ptrBadge}</span>
         </div>
         ${valHtml}
         <div class="mem-cell-label">${escapeHtml(labelText)}</div>

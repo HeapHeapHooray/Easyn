@@ -86,4 +86,5 @@ export default {
   'Total: ': '合計: ',
   'This message will vanish in 0.6s...': 'このメッセージは0.6秒後に消えます...',
   'Fresh screen! Stopping with halt.': '画面クリア完了！停止 で終了します。',
+  'Look at the Video Display!': 'ビデオディスプレイを見てみよう！',
 };

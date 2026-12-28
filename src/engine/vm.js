@@ -10,7 +10,7 @@
  *  - Live **Stack Frame Tracking**: `call`, `local`, `push`, `pop`, and `return`
  *    operate on the real 256-cell RAM Stack while maintaining a synchronized
  *    Call Stack view with Return Addresses, Saved Frame Pointers, Arguments, and Locals.
- *  - Transparent **Heap Allocator**: first-fit block allocator in addresses 64..159
+ *  - Transparent **Heap Allocator**: first-fit block allocator in addresses 64..127
  *    with leak detection, double-free diagnostics, and live block visualization.
  *  - Live **Pointer Provenance**: tracks which registers and memory cells currently
  *    hold memory addresses (including pointer arithmetic!) so the UI can trace them.
@@ -340,6 +340,27 @@ export class EasynVM {
       zone: localizeZone(getMemoryZone(addr)),
       wrapNote,
     });
+    this._pushHistory();
+  }
+
+  /**
+   * Clear all Video RAM cells (`@128–@191`) back to 0 (off).
+   */
+  clearVideoMemory() {
+    if (!this.state) return;
+    const cleared = [];
+    for (let addr = MEMORY_ZONES.VRAM.start; addr <= MEMORY_ZONES.VRAM.end; addr++) {
+      if (this.state.memory[addr] !== 0) {
+        this.state.memory[addr] = 0;
+        cleared.push(addr);
+      }
+      if (this.state.cellMeta[addr]?.kind === 'manual' || this.state.cellMeta[addr]?.kind === 'value') {
+        this.state.cellMeta[addr] = null;
+      }
+    }
+    this.state.changedRegisters = [];
+    this.state.changedAddresses = cleared;
+    this.state.narration = t('vm.clearedVideo');
     this._pushHistory();
   }
 
@@ -1716,7 +1737,7 @@ export class EasynVM {
   }
 
   /* ------------------------------------------------------------------------ */
-  /* Heap Allocator (First-Fit in Addresses 64..159)                          */
+  /* Heap Allocator (First-Fit in Addresses 64..127)                          */
   /* ------------------------------------------------------------------------ */
 
   _allocateHeap(size, label) {

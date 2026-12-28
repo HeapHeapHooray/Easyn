@@ -116,5 +116,7 @@ export default {
     x: 'x',
     x_wins: 'xが大きい',
     y: 'y',
+    rainbow_loop: '虹色ループ',
+    diag_loop: '対角ループ',
   },
 };

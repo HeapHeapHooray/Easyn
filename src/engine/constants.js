@@ -2,15 +2,55 @@
  * @file src/engine/constants.js
  * @description Core architectural constants for the Easyn Virtual Machine.
  *
- * Easyn uses a small, completely viewable 256-cell RAM partitioned into three
- * clear, color-coded zones so learners can see every single cell in memory:
+ * Easyn uses a small, completely viewable 256-cell RAM partitioned into four
+ * clear, equal 64-cell color-coded zones so learners can see every single cell:
  *
  *   [  0 ..  63 ]  Static Data Zone  (64 cells) — text, numbers, arrays, buffers
- *   [ 64 .. 159 ]  Heap Zone         (96 cells) — dynamic allocate / free blocks
- *   [160 .. 255 ]  Stack Zone        (96 cells) — grows downward from 255 -> 160
+ *   [ 64 .. 127 ]  Heap Zone         (64 cells) — dynamic allocate / free blocks
+ *   [128 .. 191 ]  Video RAM (VRAM)  (64 cells) — 8×8 pixelated Video Display!
+ *   [192 .. 255 ]  Stack Zone        (64 cells) — grows downward from 255 -> 192
  */
 
 export const MEMORY_SIZE = 256;
+
+export const VIDEO_WIDTH = 8;
+export const VIDEO_HEIGHT = 8;
+export const VIDEO_START = 128;
+export const VIDEO_END = 191;
+
+/**
+ * 16-color retro Video Display palette (4-bit color indices 0..15).
+ * Writing `0` turns a pixel off; `1..15` selects a vibrant color.
+ */
+export const VIDEO_PALETTE = Object.freeze([
+  '#0f1526', // 0: Off / Black
+  '#f8fafc', // 1: White
+  '#ef4444', // 2: Red
+  '#f97316', // 3: Orange
+  '#facc15', // 4: Yellow
+  '#22c55e', // 5: Green
+  '#22d3ee', // 6: Cyan
+  '#3b82f6', // 7: Blue
+  '#a855f7', // 8: Purple
+  '#ec4899', // 9: Pink
+  '#a16207', // 10: Brown
+  '#94a3b8', // 11: Gray
+  '#991b1b', // 12: Dark Red
+  '#15803d', // 13: Dark Green
+  '#1d4ed8', // 14: Dark Blue
+  '#fdba74', // 15: Peach / Gold
+]);
+
+/**
+ * Resolve any numeric VRAM cell value into its palette index (0..15) and hex color.
+ * @param {number} val
+ * @returns {{ index: number, color: string }}
+ */
+export function getVideoColor(val) {
+  const num = Number.isFinite(val) ? Math.trunc(val) : 0;
+  const index = ((num % VIDEO_PALETTE.length) + VIDEO_PALETTE.length) % VIDEO_PALETTE.length;
+  return { index, color: VIDEO_PALETTE[index] };
+}
 
 export const MEMORY_ZONES = Object.freeze({
   DATA: Object.freeze({
@@ -24,13 +64,20 @@ export const MEMORY_ZONES = Object.freeze({
     id: 'heap',
     label: 'Heap (Dynamic)',
     start: 64,
-    end: 159,
+    end: 127,
     description: 'Memory requested on demand with `allocate` and returned with `free`.',
+  }),
+  VRAM: Object.freeze({
+    id: 'vram',
+    label: 'Video RAM',
+    start: VIDEO_START,
+    end: VIDEO_END,
+    description: 'Memory-mapped 8×8 pixel screen (@128–@191). Writing 0–15 lights up pixels!',
   }),
   STACK: Object.freeze({
     id: 'stack',
     label: 'Stack (Frames)',
-    start: 160,
+    start: 192,
     end: 255,
     description: 'Temporary workspace for function calls, parameters, and local variables. Grows downward.',
   }),
@@ -73,7 +120,7 @@ export const MAX_RUN_STEPS = 50000;
 /**
  * Determine which memory zone an address belongs to.
  * @param {number} addr
- * @returns {'data' | 'heap' | 'stack' | null}
+ * @returns {'data' | 'heap' | 'vram' | 'stack' | null}
  */
 export function getMemoryZone(addr) {
   if (!Number.isInteger(addr) || addr < 0 || addr >= MEMORY_SIZE) {
@@ -81,6 +128,7 @@ export function getMemoryZone(addr) {
   }
   if (addr <= MEMORY_ZONES.DATA.end) return 'data';
   if (addr <= MEMORY_ZONES.HEAP.end) return 'heap';
+  if (addr <= MEMORY_ZONES.VRAM.end) return 'vram';
   return 'stack';
 }
 

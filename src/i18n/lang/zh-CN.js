@@ -116,5 +116,7 @@ export default {
     x: 'x',
     x_wins: 'x更大',
     y: 'y',
+    rainbow_loop: '彩虹循环',
+    diag_loop: '对角循环',
   },
 };

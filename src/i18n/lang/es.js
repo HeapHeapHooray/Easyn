@@ -120,5 +120,7 @@ export default {
     x: 'x',
     x_wins: 'gana_x',
     y: 'y',
+    rainbow_loop: 'bucle_arcoiris',
+    diag_loop: 'bucle_diagonal',
   },
 };

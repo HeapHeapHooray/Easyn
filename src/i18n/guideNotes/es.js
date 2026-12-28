@@ -38,4 +38,5 @@ export default {
   'input_text [addr] [, max_len]': 'Reserva un búfer de 16 celdas en Datos Estáticos, lee tu nombre directo en la RAM y te saluda.',
   'random reg, min, max': 'Simula lanzar dos dados de 6 caras y suma ambos resultados con la ALU.',
   'clear_screen / halt': 'Imprime un mensaje temporal, espera medio segundo, limpia la Consola con `clear_screen`, muestra un mensaje nuevo y se detiene con `halt`.',
+  'write [128 + y*8 + x], color': 'Dibuja una línea diagonal de cian a rosa en la Pantalla de Video de 8×8 avanzando un puntero de VRAM de +9 en cada paso (`+8` una fila abajo, `+1` una columna a la derecha).',
 };

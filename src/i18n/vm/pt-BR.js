@@ -10,6 +10,7 @@ export default {
   'vm.bytePlural': 'bytes',
   'vm.zone.data': 'Dados Estáticos',
   'vm.zone.heap': 'Heap',
+  'vm.zone.vram': 'Vídeo RAM',
   'vm.zone.stack': 'Pilha',
   'vm.none': 'nenhuma',
   'vm.endLabel': 'FIM',
@@ -26,6 +27,7 @@ export default {
   'vm.wrapToBit': ' (ajustado para {bitWidth} bits)',
   'vm.editRegister': 'Edição interativa: Você definiu manualmente o Registrador {reg} para {val}{wrapNote}.',
   'vm.editMemory': 'Edição interativa: Você gravou manualmente {val} na célula de memória @{addr} ({zone}){wrapNote}.',
+  'vm.clearedVideo': 'Vídeo RAM (@128–@191) limpa — todos os 64 pixels apagados.',
 
   'vm.wokeHalt': 'Acordou após aguardar {secs} segundo(s). Programa concluído!',
   'vm.wokeReady': 'Acordou após aguardar {secs} segundo(s). Pronto para a próxima instrução.',

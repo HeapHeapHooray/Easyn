@@ -86,4 +86,5 @@ export default {
   'Total: ': 'Gesamt: ',
   'This message will vanish in 0.6s...': 'Diese Nachricht verschwindet in 0,6s...',
   'Fresh screen! Stopping with halt.': 'Frischer Bildschirm! Stopp mit anhalten.',
+  'Look at the Video Display!': 'Schau auf das Video-Display!',
 };

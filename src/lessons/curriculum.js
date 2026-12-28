@@ -13,6 +13,7 @@
  *  8. Recursion & Stacking Frames (Watching multiple Stack Frames pile up & unwind)
  *  9. Dynamic Memory & The Heap (`allocate`, `free`, heap pointers, memory leaks)
  * 10. Putting It All Together (`input`, `sleep`, functions, heap)
+ * 11. Video Display — Memory-Mapped Pixels (VRAM `@128–@191`, 8×8 screen, color palette)
  */
 
 export const CURRICULUM = [
@@ -288,7 +289,7 @@ halt`,
     concept: 'Stack Frames, SP & FP',
     recommendedPanels: ['stack', 'cpuPointers', 'memory'],
     summary:
-      'When you `call` a function, how does the CPU remember where to come back to — and where do parameters and local variables live? They all live on the STACK (purple zone @160–@255)! Every `call` builds a neat Stack Frame and `return` cleans it up.',
+      'When you `call` a function, how does the CPU remember where to come back to — and where do parameters and local variables live? They all live on the STACK (purple zone @192–@255)! Every `call` builds a neat Stack Frame and `return` cleans it up.',
     whatToWatch:
       'Step carefully across `call add_and_double(4, 6)` and `local sum, 0`! Watch the Call Stack Frame Inspector AND the violet Stack cells (@255 downward) update together. Click any slot in the Frame Card to spotlight it in RAM!',
     challenge:
@@ -398,7 +399,7 @@ end`,
     concept: 'Allocate, Free & Memory Leaks',
     recommendedPanels: ['memory', 'heap', 'stack', 'cpuPointers'],
     summary:
-      'Stack variables disappear as soon as a function returns. When you need memory that survives across functions — or whose size you only know while running — you request a block from the HEAP (amber zone @64–@159) with `allocate` and return it with `free`.',
+      'Stack variables disappear as soon as a function returns. When you need memory that survives across functions — or whose size you only know while running — you request a block from the HEAP (amber zone @64–@127) with `allocate` and return it with `free`.',
     whatToWatch:
       'Watch the Heap Blocks panel and amber RAM cells (@64+) light up on `allocate`. Notice how `fill_scores` receives a Heap pointer and writes into Heap memory that survives even after `fill_scores` returns!',
     challenge:
@@ -534,6 +535,84 @@ print_loop:
     jump_if_less print_loop
     return
 end`,
+  },
+  {
+    id: 'lesson-11-video',
+    number: 11,
+    title: '11. Video Display (Memory-Mapped Pixels)',
+    concept: 'Video RAM (@128–@191) & Pixel Graphics',
+    recommendedPanels: ['video', 'memory'],
+    autoOpenPanels: ['video'],
+    summary:
+      'How does a computer draw graphics on a screen? Through Memory-Mapped Video RAM (VRAM)! In Easyn, RAM addresses `@128–@191` are wired directly to an 8×8 pixelated screen (`address = 128 + y * 8 + x`). Just `write` a color number (`0–15`) into VRAM and watch the pixel light up!',
+    whatToWatch:
+      'Hit Run and watch the Video Display paint a rainbow bar and a glowing smiley face! Open the Memory Map (Video RAM filter) to see the exact same `@128–@191` cells changing in real time — or click any pixel on screen to draw directly into RAM!',
+    challenge:
+      'Give the smiley rosy pink cheeks (`color 9`) at `@161` and `@166`, plus a bright red nose (`color 2`) at `@163` and `@164`!',
+    code: `# Lesson 11: Video Display (Memory-Mapped Pixels!)
+# Video RAM lives at @128–@191 (8x8 pixels: addr = 128 + y * 8 + x)
+# Colors: 0=off, 1=white, 2=red, 3=orange, 4=yellow, 5=green, 6=cyan, 7=blue, 8=purple, 9=pink
+
+# 1. Paint a rainbow bar across Row 0 (@128..@135) with a pointer loop!
+set A, 128                   # Pointer A starts at pixel (0, 0) = @128
+set B, 2                     # Start with color 2 (Red)
+rainbow_loop:
+    write [A], B             # Writing to VRAM lights up the pixel immediately!
+    increment A
+    set A, LAST_RESULT
+    increment B
+    set B, LAST_RESULT
+    compare A, 136           # Stop after @135 (8 pixels wide)
+    jump_if_less rainbow_loop
+
+# 2. Draw two bright Cyan eyes (color 6)
+write [146], 6               # Pixel (2, 2)
+write [154], 6               # Pixel (2, 3)
+write [149], 6               # Pixel (5, 2)
+write [157], 6               # Pixel (5, 3)
+
+# 3. Draw a glowing Yellow smile (color 4)
+write [169], 4               # Pixel (1, 5)
+write [178], 4               # Pixel (2, 6)
+write [179], 4               # Pixel (3, 6)
+write [180], 4               # Pixel (4, 6)
+write [181], 4               # Pixel (5, 6)
+write [174], 4               # Pixel (6, 5)
+
+println "Look at the Video Display!"
+halt`,
+    solution: `# Solution: Smiley with pink cheeks and a red nose!
+set A, 128
+set B, 2
+rainbow_loop:
+    write [A], B
+    increment A
+    set A, LAST_RESULT
+    increment B
+    set B, LAST_RESULT
+    compare A, 136
+    jump_if_less rainbow_loop
+
+# Cyan eyes
+write [146], 6
+write [154], 6
+write [149], 6
+write [157], 6
+
+# Pink cheeks (color 9) and Red nose (color 2)
+write [161], 9
+write [166], 9
+write [163], 2
+write [164], 2
+
+# Yellow smile
+write [169], 4
+write [178], 4
+write [179], 4
+write [180], 4
+write [181], 4
+write [174], 4
+halt`,
   },
 ];
 

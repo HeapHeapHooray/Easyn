@@ -451,7 +451,7 @@ halt`,
     ],
   },
   {
-    title: '5. Functions & The Stack (@160–@255)',
+    title: '5. Functions & The Stack (@192–@255)',
     items: [
       {
         syntax: 'function name(p1, p2): ... end',
@@ -567,7 +567,7 @@ halt`,
     ],
   },
   {
-    title: '6. The Heap — Dynamic Memory (@64–@159)',
+    title: '6. The Heap — Dynamic Memory (@64–@127)',
     items: [
       {
         syntax: 'allocate reg, size, "label"',
@@ -744,6 +744,35 @@ println "This message will vanish in 0.6s..."
 sleep 0.6
 clear_screen
 println "Fresh screen! Stopping with halt."
+halt`,
+        },
+      },
+    ],
+  },
+  {
+    title: '8. Video Display — Memory-Mapped Pixels (@128–@191)',
+    items: [
+      {
+        syntax: 'write [128 + y*8 + x], color',
+        desc: 'RAM addresses `@128–@191` form an 8×8 pixelated Video Display. Writing color numbers `0–15` into Video RAM immediately paints pixels on screen!',
+        example: 'write [128], 6   # Top-left pixel (0,0) = Cyan\nwrite [191], 9   # Bottom-right (7,7) = Pink',
+        usage: {
+          notes: 'Draws a diagonal Cyan-to-Pink line across the 8×8 Video Display by stepping a VRAM pointer by +9 each iteration (`+8` down one row, `+1` right one column)!',
+          panels: ['video', 'memory'],
+          code: `# Draw a colorful diagonal line on the 8x8 Video Display!
+set A, 128             # Pixel (0, 0) = @128
+set B, 6               # Start at color 6 (Cyan)
+set C, 0               # Counter 0..7
+diag_loop:
+    write [A], B       # Paint pixel at VRAM address A
+    add A, 9           # +8 (next row) + 1 (next col) = diagonal!
+    set A, LAST_RESULT
+    increment B
+    set B, LAST_RESULT
+    increment C
+    set C, LAST_RESULT
+    compare C, 8
+    jump_if_less diag_loop
 halt`,
         },
       },

@@ -12,7 +12,7 @@ Easyn is an intentionally simple, readable, assembly-like language where **every
 | `A`, `B`, `C`, `D` | General-purpose Calculator Slots. Hold numbers, UNICODE character codes, or memory addresses (pointers). |
 | `LAST_RESULT` | **Calculator ALU & Function Output Register** — Automatically receives the result of every math operation (`add`, `subtract`, `multiply`, `divide`, `modulo`, `increment`, `decrement`, `negate`) and every `return <val>` from a function without overwriting Slots `A–D`! |
 | `IP` | **Instruction Pointer** — Index of the next instruction to run. |
-| `SP` | **Stack Pointer** — Address of the current top of the Stack (starts at `256`, moves downward to `160`). |
+| `SP` | **Stack Pointer** — Address of the current top of the Stack (starts at `256`, moves downward to `192`). |
 | `FP` | **Frame Pointer** — Base address of the currently active function's Stack Frame. |
 
 ### Calculator Flags
@@ -44,8 +44,9 @@ At the hardware level, computers store everything as **bits** (tiny `0` / `1` sw
 | Zone | Address Range | Size | Purpose |
 |---|---|---|---|
 | **Static Data** | `@0` – `@63` | 64 cells | `number`, `text`, `array`, `reserve` declarations |
-| **Heap** | `@64` – `@159` | 96 cells | Dynamic blocks created with `allocate` and released with `free` |
-| **Stack** | `@160` – `@255` | 96 cells | Function frames (args, return address, saved `FP`, locals) & `push`/`pop` |
+| **Heap** | `@64` – `@127` | 64 cells | Dynamic blocks created with `allocate` and released with `free` |
+| **Video RAM** | `@128` – `@191` | 64 cells | Memory-mapped 8×8 pixelated Video Display (`address = 128 + y * 8 + x`, colors `0–15`) |
+| **Stack** | `@192` – `@255` | 64 cells | Function frames (args, return address, saved `FP`, locals) & `push`/`pop` |
 
 ---
 

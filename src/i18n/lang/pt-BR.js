@@ -120,5 +120,7 @@ export default {
     x: 'x',
     x_wins: 'vence_x',
     y: 'y',
+    rainbow_loop: 'ciclo_arco_iris',
+    diag_loop: 'ciclo_diagonal',
   },
 };

@@ -38,4 +38,5 @@ export default {
   'input_text [addr] [, max_len]': '在静态数据区预留 16 格缓冲区，将你输入的名字直接写入内存并向你问好！',
   'random reg, min, max': '模拟掷两颗 6 面骰子，并用 ALU 计算点数总和！',
   'clear_screen / halt': '输出一条临时消息，等待半秒后用 `clear_screen` 清屏，输出新消息并用 `halt` 正常停止。',
+  'write [128 + y*8 + x], color': '每次将显存指针加 9（`+8` 向下换行，`+1` 向右移一列），在 8×8 视频显示器上画出一条青色到粉色的对角线！',
 };

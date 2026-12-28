@@ -10,6 +10,7 @@ export default {
   'vm.bytePlural': 'bytes',
   'vm.zone.data': 'Static Data',
   'vm.zone.heap': 'Heap',
+  'vm.zone.vram': 'Video RAM',
   'vm.zone.stack': 'Stack',
   'vm.none': 'none',
   'vm.endLabel': 'END',
@@ -26,6 +27,7 @@ export default {
   'vm.wrapToBit': ' (wrapped to {bitWidth}-bit)',
   'vm.editRegister': 'Interactive edit: You manually set Register {reg} to {val}{wrapNote}.',
   'vm.editMemory': 'Interactive edit: You manually wrote {val} into Memory Cell @{addr} ({zone}){wrapNote}.',
+  'vm.clearedVideo': 'Cleared Video RAM (@128–@191) — all 64 pixels turned off.',
 
   'vm.wokeHalt': 'Woke up after sleeping for {secs} second(s). Program finished!',
   'vm.wokeReady': 'Woke up after sleeping for {secs} second(s). Ready for the next instruction.',

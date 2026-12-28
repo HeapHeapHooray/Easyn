@@ -63,6 +63,6 @@ In high-level languages, recursion and local variables feel like magic. In Easyn
 
 Now the reason **the Heap** exists clicks immediately:
 1. Stack frames vanish the instant a function runs `return`.
-2. So when data must **outlive a function** (or its size isn't known upfront), we request space from the **Heap** (`@64–@159`) with `allocate`.
+2. So when data must **outlive a function** (or its size isn't known upfront), we request space from the **Heap** (`@64–@127`) with `allocate`.
 3. `allocate` returns a **pointer** to the reserved amber cells, which can be safely passed between functions.
 4. Forgetting `free` triggers a friendly **Memory Leak Tip** when the program halts, and freeing twice explains a **Double-Free Bug** right in context!

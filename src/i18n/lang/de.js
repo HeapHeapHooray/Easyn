@@ -122,5 +122,7 @@ export default {
     x: 'x',
     x_wins: 'x_gewinnt',
     y: 'y',
+    rainbow_loop: 'regenbogen_schleife',
+    diag_loop: 'diagonal_schleife',
   },
 };

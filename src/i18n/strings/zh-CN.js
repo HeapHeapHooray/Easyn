@@ -86,4 +86,5 @@ export default {
   'Total: ': '总点数：',
   'This message will vanish in 0.6s...': '这条消息将在 0.6 秒后消失...',
   'Fresh screen! Stopping with halt.': '屏幕已清空！使用 停机 停止程序。',
+  'Look at the Video Display!': '快看视频显示器！',
 };

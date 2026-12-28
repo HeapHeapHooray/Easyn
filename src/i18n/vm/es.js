@@ -10,6 +10,7 @@ export default {
   'vm.bytePlural': 'bytes',
   'vm.zone.data': 'Datos Estáticos',
   'vm.zone.heap': 'Heap',
+  'vm.zone.vram': 'Video RAM',
   'vm.zone.stack': 'Pila',
   'vm.none': 'ninguna',
   'vm.endLabel': 'FIN',
@@ -26,6 +27,7 @@ export default {
   'vm.wrapToBit': ' (ajustado a {bitWidth} bits)',
   'vm.editRegister': 'Edición interactiva: Cambiaste manualmente el Registro {reg} a {val}{wrapNote}.',
   'vm.editMemory': 'Edición interactiva: Escribiste manualmente {val} en la celda de memoria @{addr} ({zone}){wrapNote}.',
+  'vm.clearedVideo': 'Video RAM (@128–@191) limpiada — los 64 píxeles se apagaron.',
 
   'vm.wokeHalt': 'Despertó tras esperar {secs} segundo(s). ¡Programa terminado!',
   'vm.wokeReady': 'Despertó tras esperar {secs} segundo(s). Listo para la siguiente instrucción.',

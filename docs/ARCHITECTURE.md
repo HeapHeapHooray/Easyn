@@ -67,7 +67,7 @@ The parser performs two passes:
 - `registerPointers` (live pointer provenance carried through `address`, `allocate`, `set`, and pointer arithmetic!)
 - `memory[256]` & `cellMeta[256]`
 - `callStack[]` & `stackEvents[]`
-- `heapBlocks[]` (first-fit allocator in `@64–@159` with leak & double-free detection)
+- `heapBlocks[]` (first-fit allocator in `@64–@127` with leak & double-free detection)
 - `narration` (plain-English description of the exact operation performed)
 - `aluEvent`, `changedRegisters`, `changedAddresses`, `accessedAddresses`
 

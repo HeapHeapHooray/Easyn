@@ -83,6 +83,14 @@
 
             <div class="view-toggle-list">
               <label class="view-toggle-item">
+                <input type="checkbox" data-panel="video" />
+                <div>
+                  <strong data-i18n="panels.video.name">Video Display (8×8)</strong>
+                  <span data-i18n="panels.video.desc">Pixelated screen mapped live to Video RAM (@128–@191)</span>
+                </div>
+              </label>
+
+              <label class="view-toggle-item">
                 <input type="checkbox" data-panel="bitsLab" />
                 <div>
                   <strong data-i18n="panels.bitsLab.name">Bits, Bytes &amp; Memory Sizes</strong>
@@ -336,11 +344,43 @@
             Start with the Calculator above, then reveal more views whenever you're ready:
           </p>
           <div class="explore-chips">
+            <button class="explore-chip chip-video" data-quick-panel="video" data-i18n="explore.video">+ Video Display</button>
             <button class="explore-chip chip-bits" data-quick-panel="bitsLab" data-i18n="explore.bits">+ Bits &amp; Bytes</button>
             <button class="explore-chip chip-data" data-quick-panel="memory" data-i18n="explore.memory">+ Memory Map (RAM)</button>
             <button class="explore-chip chip-stack" data-quick-panel="stack" data-i18n="explore.stack">+ Call Stack</button>
             <button class="explore-chip chip-heap" data-quick-panel="heap" data-i18n="explore.heap">+ Heap Blocks</button>
             <button class="explore-chip chip-time" data-quick-panel="timeTravel" data-i18n="explore.time">+ Time Travel</button>
+          </div>
+        </div>
+
+        <!-- Optional: Memory-Mapped 8×8 Pixelated Video Display (@128–@191) -->
+        <div id="video-panel" class="panel video-panel hidden">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-vram"></span>
+              <h3><span data-i18n="video.title">Video Display</span> <span class="muted-tag">8×8 · @128–@191</span></h3>
+            </div>
+            <div class="panel-header-actions">
+              <label class="toggle-chip" title="Toggle pixel grid lines">
+                <input id="toggle-video-grid" type="checkbox" checked />
+                <span data-i18n="video.grid">Grid</span>
+              </label>
+              <button id="btn-clear-video" class="btn btn-ghost btn-xs" data-i18n="video.clear">Clear</button>
+              <button class="btn btn-ghost btn-xs" data-hide-panel="video" title="Hide Video Display">&times;</button>
+            </div>
+          </div>
+
+          <div class="video-body">
+            <div class="video-screen-frame">
+              <div id="video-pixel-grid" class="video-pixel-grid show-grid" role="grid" aria-label="8 by 8 pixel display"></div>
+            </div>
+            <div class="video-controls-col">
+              <div id="video-readout" class="video-readout mono" data-i18n="video.hint">
+                Write color 0–15 to @128–@191 (or click a pixel to draw!)
+              </div>
+              <div class="video-palette-label" data-i18n="video.paletteLabel">Color Palette (0 = off, 1–15 = colors)</div>
+              <div id="video-palette" class="video-palette"></div>
+            </div>
           </div>
         </div>
 
@@ -428,14 +468,16 @@
           <div class="zone-bar-wrap">
             <div class="zone-legend">
               <button type="button" class="zone-pill zone-data" data-zone-jump="data"><span data-i18n="memory.zoneData">Static Data @0–63:</span> <strong id="usage-data">0</strong>/64</button>
-              <button type="button" class="zone-pill zone-heap" data-zone-jump="heap"><span data-i18n="memory.zoneHeap">Heap @64–159:</span> <strong id="usage-heap">0</strong>/96</button>
-              <button type="button" class="zone-pill zone-stack" data-zone-jump="stack"><span data-i18n="memory.zoneStack">Stack @160–255:</span> <strong id="usage-stack">0</strong>/96</button>
+              <button type="button" class="zone-pill zone-heap" data-zone-jump="heap"><span data-i18n="memory.zoneHeap">Heap @64–127:</span> <strong id="usage-heap">0</strong>/64</button>
+              <button type="button" class="zone-pill zone-vram" data-zone-jump="vram"><span data-i18n="memory.zoneVram">Video RAM @128–191:</span> <strong id="usage-vram">0</strong>/64</button>
+              <button type="button" class="zone-pill zone-stack" data-zone-jump="stack"><span data-i18n="memory.zoneStack">Stack @192–255:</span> <strong id="usage-stack">0</strong>/64</button>
             </div>
             <div class="memory-filters" id="memory-filters" role="tablist">
               <button class="filter-btn active" data-filter="active" data-i18n="memory.filterActive">Active Cells</button>
               <button class="filter-btn" data-filter="all" data-i18n="memory.filterAll">All 256</button>
               <button class="filter-btn" data-filter="data" data-i18n="memory.filterData">Static Data</button>
               <button class="filter-btn" data-filter="heap" data-i18n="memory.filterHeap">Heap</button>
+              <button class="filter-btn" data-filter="vram" data-i18n="memory.filterVram">Video RAM</button>
               <button class="filter-btn" data-filter="stack" data-i18n="memory.filterStack">Stack</button>
             </div>
             <div id="memory-filter-info" class="memory-filter-info zone-active" aria-live="polite"></div>
