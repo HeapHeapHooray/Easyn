@@ -9,7 +9,7 @@
  *  - Calculator ALU readout & glowing Flag LEDs
  */
 
-import { GENERAL_REGISTERS, toHex, toPrintableChar } from '../engine/constants.js';
+import { ALU_REGISTER, GENERAL_REGISTERS, toHex, toPrintableChar } from '../engine/constants.js';
 
 const SPECIAL_META = [
   { name: 'IP', label: 'Next Instruction', prefix: '#' },
@@ -31,6 +31,7 @@ export class RegistersView {
     this.gridEl = document.getElementById('registers-grid');
     this.specialEl = document.getElementById('special-registers-row');
     this.aluExprEl = document.getElementById('alu-expression');
+    this.aluResultEl = document.getElementById('alu-last-result');
     this.flagsEl = document.getElementById('flags-strip');
     this.editingReg = null;
   }
@@ -154,14 +155,91 @@ export class RegistersView {
       }
     }
 
-    // 3. Calculator ALU expression & Flag LEDs
+    // 3. Calculator ALU expression, LAST_RESULT register & Flag LEDs
     this.aluExprEl.textContent = state.aluEvent
       ? state.aluEvent.expression
       : 'Idle — run math or compare to light up the ALU';
+
+    this._renderLastResult(state);
 
     this.flagsEl.innerHTML = FLAG_ORDER.map((flag) => {
       const lit = Boolean(state.flags[flag]);
       return `<span class="flag-led ${lit ? 'lit' : ''}" title="Calculator Flag ${flag}: ${lit ? 'ON' : 'OFF'}">${flag}</span>`;
     }).join('');
+  }
+
+  _renderLastResult(state) {
+    if (!this.aluResultEl) return;
+    const reg = ALU_REGISTER;
+    const val = state.registers[reg];
+    const changed = state.changedRegisters.includes(reg);
+    const ptr = state.registerPointers[reg];
+    const ch = toPrintableChar(val);
+    const hex = toHex(val);
+
+    const ptrBadge = ptr
+      ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="Pointer to @${ptr.targetAddr} (${ptr.kind})">&#8599; @${ptr.targetAddr} ${ptr.kind}</span>`
+      : `<span>${hex}${ch ? ` '${ch}'` : ''}</span>`;
+
+    const valueHtml =
+      this.editingReg === reg
+        ? `<input class="alu-result-edit-input" data-reg="${reg}" type="number" value="${val}" />`
+        : `<button class="alu-result-val-btn" data-reg="${reg}" title="ALU output register — click to edit live">${val}</button>`;
+
+    this.aluResultEl.innerHTML = `
+      <div class="alu-result-card ${changed ? 'changed' : ''} ${ptr ? 'is-pointer' : ''}" id="reg-card-${reg}">
+        <div class="alu-result-left">
+          <span class="alu-result-name">${reg}</span>
+          <span class="alu-result-sub">ALU Screen &bull; ${ptrBadge}</span>
+        </div>
+        ${valueHtml}
+      </div>
+    `;
+
+    const btn = this.aluResultEl.querySelector('.alu-result-val-btn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        this.editingReg = reg;
+        this.render(state);
+        const input = this.aluResultEl.querySelector('.alu-result-edit-input');
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      });
+    }
+
+    const input = this.aluResultEl.querySelector('.alu-result-edit-input');
+    if (input) {
+      const commit = () => {
+        const parsed = Number(input.value);
+        this.editingReg = null;
+        if (Number.isFinite(parsed)) {
+          this.callbacks.onEditRegister(reg, parsed);
+        } else {
+          this.render(state);
+        }
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape') {
+          this.editingReg = null;
+          this.render(state);
+        }
+      });
+      input.addEventListener('blur', commit);
+    }
+
+    const card = this.aluResultEl.querySelector('.alu-result-card.is-pointer');
+    if (card && ptr) {
+      card.addEventListener('mouseenter', () => {
+        this.callbacks.onPointerHover({
+          sourceId: `reg-card-${reg}`,
+          targetAddr: ptr.targetAddr,
+          label: `${reg} holds pointer @${ptr.targetAddr} (${ptr.kind.toUpperCase()})`,
+        });
+      });
+      card.addEventListener('mouseleave', () => this.callbacks.onPointerHover(null));
+    }
   }
 }

@@ -1,16 +1,21 @@
 # Example 02: Pointers & Walking Through an Array
-# Watch Slot A point to each element in Static Data as it increments!
+# Watch Slot A point to each element in Static Data as it steps forward!
 
 array temperatures = [21, 24, 19, 27, 23]
-set A, temperatures       # A holds the starting address (@0)
-set C, 0                  # Sum accumulator
-set D, 5                  # Items remaining
+address A, temperatures        # A holds the starting address (@0)
+set C, 0                       # Sum accumulator
+set D, 5                       # Items remaining
 
 sum_loop:
-    read B, [A]           # Follow pointer A to read the current item
-    add C, B              # Add it to our running total
-    increment A           # Move pointer A to the next memory cell!
+    read B, [A]                # Follow pointer A to read the current item
+    add C, B                   # LAST_RESULT = C + B
+    set C, LAST_RESULT         # Save new running total in C
+
+    increment A                # Pointer arithmetic: LAST_RESULT = A + 1
+    set A, LAST_RESULT         # Move pointer A to the next memory cell!
+
     decrement D
+    set D, LAST_RESULT
     compare D, 0
     jump_if_greater sum_loop
 
@@ -18,5 +23,5 @@ print "Total temperature sum = "
 println C
 divide C, 5
 print "Average temperature = "
-println C
+println LAST_RESULT
 halt

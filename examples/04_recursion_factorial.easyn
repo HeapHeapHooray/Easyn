@@ -15,9 +15,8 @@ function factorial(n):
 
 compute:
     local saved_n, n
-    set B, n
-    decrement B
-    call factorial(B)
+    decrement n
+    call factorial(LAST_RESULT)
     multiply A, saved_n
-    return A
+    return LAST_RESULT
 end

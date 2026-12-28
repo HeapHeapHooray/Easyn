@@ -39,11 +39,21 @@ export const MEMORY_ZONES = Object.freeze({
 /** General-purpose "Calculator Slots" */
 export const GENERAL_REGISTERS = Object.freeze(['A', 'B', 'C', 'D']);
 
+/** Dedicated ALU output register (holds the result of math operations) */
+export const ALU_REGISTER = 'LAST_RESULT';
+
+/** Registers that hold user/math values and can be edited live in the UI */
+export const EDITABLE_REGISTERS = Object.freeze([...GENERAL_REGISTERS, ALU_REGISTER]);
+
 /** Special CPU bookkeeping registers */
 export const SPECIAL_REGISTERS = Object.freeze(['IP', 'SP', 'FP']);
 
 /** All named registers */
-export const ALL_REGISTERS = Object.freeze([...GENERAL_REGISTERS, ...SPECIAL_REGISTERS]);
+export const ALL_REGISTERS = Object.freeze([
+  ...GENERAL_REGISTERS,
+  ALU_REGISTER,
+  ...SPECIAL_REGISTERS,
+]);
 
 /** Stack starts empty just past the top of RAM (first push lands at address 255) */
 export const INITIAL_SP = MEMORY_SIZE;

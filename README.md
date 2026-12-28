@@ -13,7 +13,7 @@ Most beginners either start so high-level that **pointers, stack frames, and hea
 
 - **Zero cryptic mnemonics** — Every instruction is a real English word (`set`, `add`, `subtract`, `compare`, `jump_if_greater`, `allocate`, `free`, `function`, `call`, `return`).
 - **Zero cryptic syscalls** — No `int 0x80` or magic register numbers. External procedures are readable words like `print [greeting]`, `sleep 0.5`, `input A`, and `allocate A, 4`.
-- **The Calculator Metaphor** — Registers `A`, `B`, `C`, `D` are introduced as four scratchpad memory slots on a pocket calculator, complete with a live ALU readout and glowing Flag LEDs (`EQUAL`, `GREATER`, `LESS`, `ZERO`, `NEGATIVE`).
+- **The Calculator Metaphor** — Registers `A`, `B`, `C`, `D` act as four scratchpad memory slots on a pocket calculator, and every math operation outputs its answer to the dedicated **`LAST_RESULT`** ALU screen register (never overwriting your inputs!), complete with glowing Flag LEDs (`EQUAL`, `GREATER`, `LESS`, `ZERO`, `NEGATIVE`).
 - **Transparent Stack & Functions** — Define functions easily (`function add(x, y): ... end`), and watch `call`, `local`, and `return` build and unwind **real Stack Frames** cell-by-cell in RAM (`@160–@255`), complete with Return Addresses, Saved Frame Pointers (`FP`), Arguments, and Local Variables.
 - **Everything Is Viewable & Interactive**:
   - **256-cell Unified RAM Map** color-coded into Static Data (`@0–@63`), Heap (`@64–@159`), and Stack (`@160–@255`).
@@ -63,11 +63,10 @@ println A
 halt
 
 function double_and_add(x, y):
-    local total, x           # Allocated right inside this Stack Frame!
-    add total, y
-    set A, total
-    multiply A, 2
-    return A                 # Unwinds locals, restores FP, returns to caller!
+    add x, y                     # ALU puts x + y into LAST_RESULT
+    local total, LAST_RESULT     # Allocated right inside this Stack Frame!
+    multiply total, 2            # ALU puts total * 2 into LAST_RESULT
+    return LAST_RESULT           # Unwinds locals, restores FP, returns to caller!
 end
 ```
 

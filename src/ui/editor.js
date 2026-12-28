@@ -24,7 +24,7 @@ const FLOW_MATH_WORDS = new Set([
   'jump_if_zero', 'jump_if_not_zero',
 ]);
 
-const REGS = new Set(['A', 'B', 'C', 'D', 'SP', 'FP', 'IP']);
+const REGS = new Set(['A', 'B', 'C', 'D', 'LAST_RESULT', 'SP', 'FP', 'IP']);
 
 function escapeHtml(str) {
   return str
@@ -77,7 +77,7 @@ function highlightLine(line) {
       result += `<span class="tok-label">${escapeHtml(tok)}</span>`;
     } else if (/^-?(?:0x[0-9a-fA-F]+|\d)/.test(tok)) {
       result += `<span class="tok-number">${escapeHtml(tok)}</span>`;
-    } else if (REGS.has(tok.toUpperCase()) && tok.length <= 2) {
+    } else if (REGS.has(tok.toUpperCase())) {
       result += `<span class="tok-reg">${escapeHtml(tok)}</span>`;
     } else if (IO_WORDS.has(lower)) {
       result += `<span class="tok-io">${escapeHtml(tok)}</span>`;

@@ -19,7 +19,8 @@
  */
 
 import {
-  GENERAL_REGISTERS,
+  ALU_REGISTER,
+  EDITABLE_REGISTERS,
   INITIAL_FP,
   INITIAL_SP,
   MAX_HISTORY_STEPS,
@@ -92,6 +93,7 @@ export class EasynVM {
         B: 0,
         C: 0,
         D: 0,
+        [ALU_REGISTER]: 0,
         IP: isEmpty ? 0 : program.entryPoint,
         SP: INITIAL_SP,
         FP: INITIAL_FP,
@@ -102,6 +104,7 @@ export class EasynVM {
         B: null,
         C: null,
         D: null,
+        [ALU_REGISTER]: null,
       },
       flags: {
         EQUAL: false,
@@ -218,7 +221,7 @@ export class EasynVM {
   editRegister(regName, value) {
     if (!this.state) return;
     const upper = regName.toUpperCase();
-    if (!GENERAL_REGISTERS.includes(upper)) return;
+    if (!EDITABLE_REGISTERS.includes(upper)) return;
     const num = Number(value);
     if (!Number.isFinite(num)) return;
 
@@ -227,7 +230,7 @@ export class EasynVM {
     this.state.registerPointers[upper] = zone ? { targetAddr: num, kind: zone } : null;
     this.state.changedRegisters = [upper];
     this.state.changedAddresses = [];
-    this.state.narration = `Interactive edit: You manually set Calculator Slot ${upper} to ${num}.`;
+    this.state.narration = `Interactive edit: You manually set Register ${upper} to ${num}.`;
     this._pushHistory();
   }
 
@@ -500,14 +503,13 @@ export class EasynVM {
         return undefined;
       }
 
-      /* ---------------- Calculator Math (ALU) ---------------- */
+      /* ---------------- Calculator Math (ALU -> LAST_RESULT) ---------------- */
       case 'add':
       case 'subtract':
       case 'multiply':
       case 'divide':
       case 'modulo': {
-        const dest = ops[0];
-        const left = this._evalValue(dest);
+        const left = this._evalValue(ops[0]);
         const right = this._evalValue(ops[1]);
 
         let result;
@@ -544,7 +546,7 @@ export class EasynVM {
           }
         }
 
-        const writeDesc = this._writeDestination(dest, result, nextPtr);
+        this._writeAluResult(result, nextPtr);
         this._updateMathFlags(result);
         s.aluEvent = {
           op: inst.opcode,
@@ -556,17 +558,16 @@ export class EasynVM {
         };
 
         const ptrNote = nextPtr
-          ? ` (Pointer arithmetic: now points to @${result} in ${nextPtr.kind.toUpperCase()}!)`
+          ? ` (Pointer arithmetic: LAST_RESULT now points to @${result} in ${nextPtr.kind.toUpperCase()}!)`
           : '';
-        s.narration = `Calculator: ${left.value} ${symbol} ${right.value} = ${result}, then ${writeDesc}.${ptrNote}`;
+        s.narration = `Calculator ALU: ${left.value} ${symbol} ${right.value} = ${result} → stored in LAST_RESULT.${ptrNote}`;
         return undefined;
       }
 
       case 'increment':
       case 'decrement':
       case 'negate': {
-        const dest = ops[0];
-        const cur = this._evalValue(dest);
+        const cur = this._evalValue(ops[0]);
         let result;
         let expr;
         if (inst.opcode === 'increment') {
@@ -586,7 +587,7 @@ export class EasynVM {
           if (zone) nextPtr = { targetAddr: result, kind: zone, label: cur.pointerInfo.label };
         }
 
-        const writeDesc = this._writeDestination(dest, result, nextPtr);
+        this._writeAluResult(result, nextPtr);
         this._updateMathFlags(result);
         s.aluEvent = {
           op: inst.opcode,
@@ -596,8 +597,8 @@ export class EasynVM {
           result,
           expression: expr,
         };
-        const ptrNote = nextPtr ? ` (Pointer stepped to @${result}!)` : '';
-        s.narration = `Calculator: ${expr}, then ${writeDesc}.${ptrNote}`;
+        const ptrNote = nextPtr ? ` (Pointer stepped to @${result} in LAST_RESULT!)` : '';
+        s.narration = `Calculator ALU: ${expr} → stored in LAST_RESULT.${ptrNote}`;
         return undefined;
       }
 
@@ -1220,6 +1221,21 @@ export class EasynVM {
   }
 
   /**
+   * Store an ALU operation result into the dedicated `LAST_RESULT` register.
+   * @param {number} value
+   * @param {object | null} pointerInfo
+   */
+  _writeAluResult(value, pointerInfo) {
+    const s = this.state;
+    s.registers[ALU_REGISTER] = value;
+    s.registerPointers[ALU_REGISTER] = pointerInfo ? { ...pointerInfo, targetAddr: value } : null;
+    if (pointerInfo) {
+      s.activePointerLinks.push({ from: `reg:${ALU_REGISTER}`, toAddr: value });
+    }
+    s.changedRegisters.push(ALU_REGISTER);
+  }
+
+  /**
    * Write a value into a destination operand (register, stack local/param, or `[memory]`).
    */
   _writeDestination(dest, value, pointerInfo) {
@@ -1230,14 +1246,14 @@ export class EasynVM {
         throw new Error('Cannot directly `set IP` — use `jump` or `call` to change the Instruction Pointer!');
       }
       s.registers[dest.name] = value;
-      if (GENERAL_REGISTERS.includes(dest.name)) {
+      if (EDITABLE_REGISTERS.includes(dest.name)) {
         s.registerPointers[dest.name] = pointerInfo ? { ...pointerInfo, targetAddr: value } : null;
         if (pointerInfo) {
           s.activePointerLinks.push({ from: `reg:${dest.name}`, toAddr: value });
         }
       }
       s.changedRegisters.push(dest.name);
-      return `stored ${value} in Calculator Slot ${dest.name}`;
+      return `stored ${value} in ${dest.name === ALU_REGISTER ? 'LAST_RESULT' : `Calculator Slot ${dest.name}`}`;
     }
 
     if (dest.type === 'symbol') {

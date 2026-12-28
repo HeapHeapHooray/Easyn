@@ -10,6 +10,7 @@ Easyn is an intentionally simple, readable, assembly-like language where **every
 | Register | Role |
 |---|---|
 | `A`, `B`, `C`, `D` | General-purpose Calculator Slots. Hold numbers, ASCII character codes, or memory addresses (pointers). |
+| `LAST_RESULT` | **Calculator ALU Output Register** — Automatically receives the result of every math operation (`add`, `subtract`, `multiply`, `divide`, `modulo`, `increment`, `decrement`, `negate`) without overwriting the inputs! |
 | `IP` | **Instruction Pointer** — Index of the next instruction to run. |
 | `SP` | **Stack Pointer** — Address of the current top of the Stack (starts at `256`, moves downward to `160`). |
 | `FP` | **Frame Pointer** — Base address of the currently active function's Stack Frame. |
@@ -54,7 +55,8 @@ array nums = [10, 20, 30]
 
 address A, nums      # A = 0  (A is now a pointer to nums[0])
 read B, [A]          # B = 10 (follow pointer A -> read cell @0)
-increment A          # A = 1  (pointer arithmetic! now points to @1)
+increment A          # LAST_RESULT = 1 (pointer arithmetic! points to @1)
+set A, LAST_RESULT   # A = 1
 read C, [A]          # C = 20 (follow pointer A -> read cell @1)
 write [A + 1], 99    # Write 99 into cell @(1 + 1) = @2 (nums[2]!)
 ```
@@ -74,17 +76,19 @@ You can also use `&name` anywhere to explicitly take the memory address of a sta
 | `address reg, target` | Put the memory address of `target` into `reg`. | `address A, nums` |
 | `swap reg1, reg2` | Exchange the values (and pointer tags) of two registers. | `swap A, B` |
 
-### Calculator Math (ALU)
+### Calculator Math (ALU → `LAST_RESULT`)
+All ALU math operations store their answer in **`LAST_RESULT`** instead of overwriting their input operands (just like a pocket calculator screen!).
+
 | Instruction | Description | Example |
 |---|---|---|
-| `add dest, val` | `dest = dest + val` (supports pointer arithmetic!) | `add A, B` |
-| `subtract dest, val` | `dest = dest - val` | `subtract A, 5` |
-| `multiply dest, val` | `dest = dest * val` | `multiply A, 3` |
-| `divide dest, val` | Integer division `trunc(dest / val)` | `divide A, 2` |
-| `modulo dest, val` | Remainder `dest % val` | `modulo A, 10` |
-| `increment dest` | `dest = dest + 1` | `increment A` |
-| `decrement dest` | `dest = dest - 1` | `decrement C` |
-| `negate dest` | `dest = -dest` | `negate A` |
+| `add left, right` | `LAST_RESULT = left + right` (supports pointer arithmetic!) | `add A, B` |
+| `subtract left, right` | `LAST_RESULT = left - right` | `subtract A, 5` |
+| `multiply left, right` | `LAST_RESULT = left * right` | `multiply LAST_RESULT, 3` |
+| `divide left, right` | Integer division `LAST_RESULT = trunc(left / right)` | `divide A, 2` |
+| `modulo left, right` | Remainder `LAST_RESULT = left % right` | `modulo A, 10` |
+| `increment val` | `LAST_RESULT = val + 1` | `increment A` |
+| `decrement val` | `LAST_RESULT = val - 1` | `decrement C` |
+| `negate val` | `LAST_RESULT = -val` | `negate A` |
 
 ### Comparisons & Flow Control
 Define jump targets with `label_name:`.
@@ -107,8 +111,8 @@ Functions may be defined anywhere in the file (top or bottom).
 
 ```easyn
 function add_pair(x, y):
-    local total, x
-    add total, y
+    add x, y
+    local total, LAST_RESULT
     return total
 end
 ```

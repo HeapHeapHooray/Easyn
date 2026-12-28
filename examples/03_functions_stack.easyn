@@ -9,9 +9,8 @@ println A
 halt
 
 function square(n):
-    set A, n
-    multiply A, n
-    return A
+    multiply n, n              # LAST_RESULT = n * n
+    return LAST_RESULT
 end
 
 function square_sum(x, y):
@@ -24,7 +23,6 @@ function square_sum(x, y):
     call square(y)
     set y_sq, A
 
-    set A, x_sq
-    add A, y_sq
-    return A
+    add x_sq, y_sq             # LAST_RESULT = x_sq + y_sq
+    return LAST_RESULT
 end

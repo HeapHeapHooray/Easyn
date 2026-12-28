@@ -1,14 +1,14 @@
 # Example 01: Calculator Basics
-# Registers A, B, C, D act like memory slots on a scientific calculator.
+# Slots A, B, C, D hold inputs; LAST_RESULT is the calculator answer screen!
 
 set A, 25
 set B, 17
-add A, B           # A = 42
+add A, B                       # LAST_RESULT = 42
 
 set C, 6
-divide A, C        # A = 42 / 6 = 7
-multiply A, 10     # A = 70
+divide LAST_RESULT, C          # LAST_RESULT = 42 / 6 = 7
+multiply LAST_RESULT, 10       # LAST_RESULT = 70
 
-print "Final Calculator Slot A = "
-println A
+print "Final Calculator LAST_RESULT = "
+println LAST_RESULT
 halt

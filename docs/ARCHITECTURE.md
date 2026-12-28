@@ -63,7 +63,7 @@ The parser performs two passes:
 
 ### Deterministic Single-Step Execution
 `vm.step()` executes one instruction and updates:
-- `registers` (`A..D`, `IP`, `SP`, `FP`)
+- `registers` (`A..D`, `LAST_RESULT`, `IP`, `SP`, `FP`)
 - `registerPointers` (live pointer provenance carried through `address`, `allocate`, `set`, and pointer arithmetic!)
 - `memory[256]` & `cellMeta[256]`
 - `callStack[]` & `stackEvents[]`

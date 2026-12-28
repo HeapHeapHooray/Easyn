@@ -9,8 +9,8 @@ When learners can *see* every register, every mailbox in RAM, every arrow from a
 ## 1. Start With a Pocket Calculator (Lesson 1)
 
 Everyone already understands a pocket calculator:
-- It has a display where math happens (**the ALU**).
-- It has memory buttons `M1`, `M2`, `M3`, `M4` (**Calculator Slots `A`, `B`, `C`, `D`**).
+- It has a display screen where every calculation's answer appears (**the ALU & `LAST_RESULT` register**).
+- It has memory buttons `M1`, `M2`, `M3`, `M4` (**Calculator Slots `A`, `B`, `C`, `D`**) that hold values without being overwritten when you do math.
 - You press one button at a time (**Step Forward**).
 
 Because learners can click any Calculator Slot value to edit it live, registers stop feeling abstract within 30 seconds.
@@ -35,7 +35,7 @@ Once mailboxes make sense, **a pointer is trivial**:
 In Easyn Studio:
 - Running `address A, nums` puts `@0` into Slot `A` and immediately gives `A` a pink pointer badge (`↗ @0 data`).
 - A live curved **SVG arrow** physically connects Slot `A` to cell `@0` in RAM.
-- Running `increment A` moves the arrow from `@0` to `@1` — **pointer arithmetic becomes visually obvious!**
+- Running `increment A` computes `@1` in `LAST_RESULT` (moving a live pointer arrow to `@1`), and `set A, LAST_RESULT` moves Slot `A`'s arrow from `@0` to `@1` — **pointer arithmetic becomes visually obvious!**
 
 ---
 

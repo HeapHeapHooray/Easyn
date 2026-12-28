@@ -60,27 +60,32 @@ const REFERENCE_GROUPS = [
     ],
   },
   {
-    title: '3. Calculator Math (ALU)',
+    title: '3. Calculator Math (ALU → LAST_RESULT)',
     items: [
       {
-        syntax: 'add dest, value',
-        desc: 'Add `value` to `dest`. Also works on pointers (pointer arithmetic!).',
+        syntax: 'LAST_RESULT',
+        desc: 'Dedicated Calculator ALU display register. Every math operation puts its answer in `LAST_RESULT` without modifying your inputs!',
+        example: 'add A, B\nset C, LAST_RESULT',
+      },
+      {
+        syntax: 'add left, right',
+        desc: 'Compute `left + right` into `LAST_RESULT`. Also supports pointer arithmetic!',
         example: 'add A, B',
       },
       {
-        syntax: 'subtract dest, value',
-        desc: 'Subtract `value` from `dest`.',
+        syntax: 'subtract left, right',
+        desc: 'Compute `left - right` into `LAST_RESULT`.',
         example: 'subtract A, 10',
       },
       {
         syntax: 'multiply / divide / modulo',
-        desc: 'Multiply, integer-divide, or compute remainder into `dest`.',
-        example: 'multiply A, 3',
+        desc: 'Multiply, integer-divide, or compute remainder into `LAST_RESULT`.',
+        example: 'multiply LAST_RESULT, 3',
       },
       {
         syntax: 'increment / decrement / negate',
-        desc: 'Add 1, subtract 1, or flip the sign of `dest`.',
-        example: 'increment A',
+        desc: 'Compute `val + 1`, `val - 1`, or `-val` into `LAST_RESULT`.',
+        example: 'increment A\nset A, LAST_RESULT',
       },
     ],
   },
@@ -115,7 +120,7 @@ const REFERENCE_GROUPS = [
       {
         syntax: 'function name(p1, p2): ... end',
         desc: 'Define a reusable function. Parameters are real cells pushed onto the Stack Frame!',
-        example: 'function double(x):\n    set A, x\n    add A, x\n    return A\nend',
+        example: 'function double(x):\n    add x, x\n    return LAST_RESULT\nend',
       },
       {
         syntax: 'call name(arg1, arg2)',

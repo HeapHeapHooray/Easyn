@@ -39,21 +39,45 @@ function runToHalt(source, { maxSteps = 2000, inputs = [] } = {}) {
   return vm;
 }
 
-test('1. Calculator math & flags', () => {
+test('1. Calculator ALU writes to LAST_RESULT without overwriting inputs', () => {
   const vm = runToHalt(`
     set A, 12
     set B, 8
     add A, B
-    multiply A, 3
-    subtract A, 10
-    divide A, 5
-    modulo A, 4
+    multiply LAST_RESULT, 3
+    subtract LAST_RESULT, 10
+    divide LAST_RESULT, 5
+    modulo LAST_RESULT, 4
     halt
   `);
 
   assert.equal(vm.state.status, 'halted');
+  // Inputs A and B must remain untouched!
+  assert.equal(vm.state.registers.A, 12);
+  assert.equal(vm.state.registers.B, 8);
   // ((12 + 8) * 3 - 10) = 50 -> / 5 = 10 -> % 4 = 2
-  assert.equal(vm.state.registers.A, 2);
+  assert.equal(vm.state.registers.LAST_RESULT, 2);
+});
+
+test('1b. ALU works on immediate literals and unary ops (increment/decrement/negate)', () => {
+  const vm = runToHalt(`
+    set A, 10
+    increment A
+    set B, LAST_RESULT
+    decrement A
+    set C, LAST_RESULT
+    negate A
+    set D, LAST_RESULT
+    add 20, 22
+    halt
+  `);
+
+  assert.equal(vm.state.status, 'halted');
+  assert.equal(vm.state.registers.A, 10); // untouched!
+  assert.equal(vm.state.registers.B, 11);
+  assert.equal(vm.state.registers.C, 9);
+  assert.equal(vm.state.registers.D, -10);
+  assert.equal(vm.state.registers.LAST_RESULT, 42);
 });
 
 test('2. Static data, text printing & bracketed memory access', () => {
@@ -63,7 +87,7 @@ test('2. Static data, text printing & bracketed memory access', () => {
     println [greeting]
     read A, [score]
     add A, 25
-    write [score], A
+    write [score], LAST_RESULT
     println [score]
     halt
   `);
@@ -73,11 +97,12 @@ test('2. Static data, text printing & bracketed memory access', () => {
   assert.equal(vm.state.consoleOutput[1].text, '125');
 });
 
-test('3. Pointers & pointer arithmetic', () => {
+test('3. Pointers & pointer arithmetic via LAST_RESULT', () => {
   const vm = runToHalt(`
     array nums = [10, 20, 30, 40]
     address A, nums
     increment A
+    set A, LAST_RESULT
     read B, [A]
     read C, [A + 1]
     write [A + 2], 999
@@ -90,6 +115,7 @@ test('3. Pointers & pointer arithmetic', () => {
   assert.equal(vm.state.registers.C, 30);
   assert.equal(vm.state.registers.D, 999);
   assert.equal(vm.state.registerPointers.A.targetAddr, 1);
+  assert.equal(vm.state.registerPointers.LAST_RESULT.targetAddr, 1);
 });
 
 test('4. Functions, stack frames, locals & unwinding', () => {
@@ -98,11 +124,10 @@ test('4. Functions, stack frames, locals & unwinding', () => {
     halt
 
     function add_and_double(x, y):
-        local sum, x
-        add sum, y
-        set A, sum
-        multiply A, 2
-        return A
+        add x, y
+        local sum, LAST_RESULT
+        multiply sum, 2
+        return LAST_RESULT
     end
   `);
 
@@ -116,9 +141,8 @@ test('4. Functions, stack frames, locals & unwinding', () => {
 test('5. Functions defined BEFORE top-level code still start at top-level', () => {
   const vm = runToHalt(`
     function triple(n):
-        set A, n
-        multiply A, 3
-        return A
+        multiply n, 3
+        return LAST_RESULT
     end
 
     call triple(7)
@@ -141,11 +165,10 @@ test('6. Recursive factorial builds & unwinds multiple Stack Frames', () => {
         return 1
     recurse:
         local saved_n, n
-        set B, n
-        decrement B
-        call factorial(B)
+        decrement n
+        call factorial(LAST_RESULT)
         multiply A, saved_n
-        return A
+        return LAST_RESULT
     end
   `);
 
@@ -156,7 +179,6 @@ test('6. Recursive factorial builds & unwinds multiple Stack Frames', () => {
 });
 
 test('7. Heap allocate, reuse, free, double-free & leak detection', () => {
-  // Normal allocate + reuse + clean free
   const vm = runToHalt(`
     allocate A, 4, "first"
     allocate B, 2, "second"
@@ -173,7 +195,6 @@ test('7. Heap allocate, reuse, free, double-free & leak detection', () => {
   assert.equal(vm.state.registers.A, MEMORY_ZONES.HEAP.start);
   assert.equal(vm.state.registers.B, MEMORY_ZONES.HEAP.start + 4);
   assert.equal(vm.state.registers.C, 77);
-  // Reused block fits right back into freed first block!
   assert.equal(vm.state.registers.D, MEMORY_ZONES.HEAP.start);
   assert.equal(
     vm.state.consoleOutput.some((e) => e.type === 'warning'),
@@ -206,29 +227,30 @@ test('8. Time-travel debugging (stepBack & jumpToStep) and live editing', () => 
   const parsed = parseProgram(`
     set A, 10
     add A, 5
-    multiply A, 2
+    multiply LAST_RESULT, 2
     halt
   `);
   const vm = new EasynVM();
   vm.load(parsed.program);
 
   vm.step(); // A = 10
-  vm.step(); // A = 15
-  vm.step(); // A = 30
-  assert.equal(vm.state.registers.A, 30);
+  vm.step(); // LAST_RESULT = 15
+  vm.step(); // LAST_RESULT = 30
+  assert.equal(vm.state.registers.LAST_RESULT, 30);
 
   // Step backward!
   assert.equal(vm.stepBack(), true);
-  assert.equal(vm.state.registers.A, 15);
+  assert.equal(vm.state.registers.LAST_RESULT, 15);
 
-  // Live-edit register A to 100 and continue!
-  vm.editRegister('A', 100);
-  vm.step(); // multiply A, 2 -> 200
-  assert.equal(vm.state.registers.A, 200);
+  // Live-edit LAST_RESULT to 100 and continue!
+  vm.editRegister('LAST_RESULT', 100);
+  vm.step(); // multiply LAST_RESULT, 2 -> 200
+  assert.equal(vm.state.registers.LAST_RESULT, 200);
 
-  // Jump back to step 1 (A = 10)
+  // Jump back to step 1 (A = 10, LAST_RESULT = 0)
   assert.equal(vm.jumpToStep(1), true);
   assert.equal(vm.state.registers.A, 10);
+  assert.equal(vm.state.registers.LAST_RESULT, 0);
 });
 
 test('9. External procedures: sleep & interactive input', () => {
@@ -237,14 +259,15 @@ test('9. External procedures: sleep & interactive input', () => {
     input A
     sleep 0.1
     multiply A, 2
-    println A
+    println LAST_RESULT
     halt
     `,
     { inputs: [21] }
   );
 
   assert.equal(vm.state.status, 'halted');
-  assert.equal(vm.state.registers.A, 42);
+  assert.equal(vm.state.registers.A, 21);
+  assert.equal(vm.state.registers.LAST_RESULT, 42);
   assert.equal(
     vm.state.consoleOutput.some((e) => e.type === 'output' && e.text === '42'),
     true
