@@ -899,6 +899,11 @@ class EasynApp {
     document.getElementById('btn-open-file').addEventListener('click', () => this.openFile());
     document.getElementById('btn-save-file').addEventListener('click', () => this.saveFile());
     document.getElementById('btn-reference').addEventListener('click', () => this.referenceModal.toggle());
+    document.getElementById('btn-start-tour')?.addEventListener('click', () => {
+      this.referenceModal.close();
+      this.welcomeTour.hideWelcome();
+      this.welcomeTour.startTour();
+    });
 
     this.btnThemeToggle.addEventListener('click', () => {
       const isDark = document.body.classList.toggle('theme-dark');

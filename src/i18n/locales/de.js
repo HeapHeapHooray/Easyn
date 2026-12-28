@@ -5,10 +5,11 @@
 
 export default {
   ui: {
-    'app.pageTitle': 'Easyn — Programmieren von Grund auf lernen',
-    'app.subtitle': 'Programmieren von Grund auf lernen',
+    'app.pageTitle': 'Easyn — Programmieren richtig lernen — von Grund auf.',
+    'app.subtitle': 'Programmieren richtig lernen — von Grund auf.',
 
     'nav.guide': '? Anleitung',
+    'nav.tour': 'Tour starten',
     'nav.open': 'Öffnen',
     'nav.save': 'Speichern',
     'nav.back': 'Zurück',
@@ -208,7 +209,7 @@ export default {
     'guide.howWorks': 'So funktioniert dieses Beispiel:',
 
     'welcome.badge': 'Interaktive Assembly-Lernumgebung',
-    'welcome.heading': 'Programmieren von Grund auf lernen.',
+    'welcome.heading': 'Programmieren richtig lernen — von Grund auf.',
     'welcome.lead': 'Vergleiche eine CPU mit einem Taschenrechner, schreibe verständliche Befehle ohne kryptische Kürzel und erlebe Zeiger, Stack und Heap Schritt für Schritt.',
     'welcome.featCalc': 'Rechner & ALU',
     'welcome.featBits': 'Bits & Bytes',

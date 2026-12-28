@@ -5,10 +5,11 @@
 
 export default {
   ui: {
-    'app.pageTitle': 'Easyn — Aprende programación desde cero',
-    'app.subtitle': 'Aprende programación desde cero',
+    'app.pageTitle': 'Easyn — Aprende programación de la manera correcta — desde cero.',
+    'app.subtitle': 'Aprende programación de la manera correcta — desde cero.',
 
     'nav.guide': '? Guía',
+    'nav.tour': 'Ver Tour',
     'nav.open': 'Abrir',
     'nav.save': 'Guardar',
     'nav.back': 'Atrás',
@@ -208,7 +209,7 @@ export default {
     'guide.howWorks': 'Cómo funciona este ejemplo:',
 
     'welcome.badge': 'Entorno Interactivo de Ensamblador',
-    'welcome.heading': 'Aprende programación desde cero.',
+    'welcome.heading': 'Aprende programación de la manera correcta — desde cero.',
     'welcome.lead': 'Compara una CPU con una calculadora de bolsillo, escribe instrucciones claras sin mnemónicos crípticos y observa cobrar vida a punteros, la pila y el heap paso a paso.',
     'welcome.featCalc': 'Calculadora y ALU',
     'welcome.featBits': 'Bits y Bytes',

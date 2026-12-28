@@ -5,10 +5,11 @@
 
 export default {
   ui: {
-    'app.pageTitle': 'Easyn — Learn Programming From the Ground Up',
-    'app.subtitle': 'Learn programming from the ground up',
+    'app.pageTitle': 'Easyn — Learn programming the right way — from the ground up.',
+    'app.subtitle': 'Learn programming the right way — from the ground up.',
 
     'nav.guide': '? Guide',
+    'nav.tour': 'Take Tour',
     'nav.open': 'Open',
     'nav.save': 'Save',
     'nav.back': 'Back',
@@ -208,7 +209,7 @@ export default {
     'guide.howWorks': 'How this example works:',
 
     'welcome.badge': 'Interactive Assembly Playground',
-    'welcome.heading': 'Learn programming from the ground up.',
+    'welcome.heading': 'Learn programming the right way — from the ground up.',
     'welcome.lead': 'Compare a CPU to a simple pocket calculator, write plain-English instructions with zero cryptic mnemonics, and watch pointers, the stack, and the heap come alive step by step.',
     'welcome.featCalc': 'Calculator & ALU',
     'welcome.featBits': 'Bits & Bytes',

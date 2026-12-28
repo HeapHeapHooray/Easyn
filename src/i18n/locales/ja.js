@@ -5,10 +5,11 @@
 
 export default {
   ui: {
-    'app.pageTitle': 'Easyn — 基礎から学ぶプログラミング',
-    'app.subtitle': '基礎から学ぶプログラミング',
+    'app.pageTitle': 'Easyn — プログラミングを正しいやり方で — 基礎から学ぼう。',
+    'app.subtitle': 'プログラミングを正しいやり方で — 基礎から学ぼう。',
 
     'nav.guide': '? ガイド',
+    'nav.tour': 'ツアー',
     'nav.open': '開く',
     'nav.save': '保存',
     'nav.back': '戻る',
@@ -208,7 +209,7 @@ export default {
     'guide.howWorks': 'この例の仕組み:',
 
     'welcome.badge': 'インタラクティブ・アセンブリ学習環境',
-    'welcome.heading': 'プログラミングを基礎から学ぼう。',
+    'welcome.heading': 'プログラミングを正しいやり方で — 基礎から学ぼう。',
     'welcome.lead': 'CPUを身近な電卓にたとえ、暗号のような略語なしでコードを書けます。ポインタ・スタック・ヒープの動きを1ステップずつ目で見て理解しましょう。',
     'welcome.featCalc': '電卓と ALU',
     'welcome.featBits': 'ビットとバイト',

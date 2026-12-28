@@ -5,10 +5,11 @@
 
 export default {
   ui: {
-    'app.pageTitle': 'Easyn — 从零开始学编程',
-    'app.subtitle': '从零开始学编程',
+    'app.pageTitle': 'Easyn — 用正确的方式学编程 — 从零打好根基。',
+    'app.subtitle': '用正确的方式学编程 — 从零打好根基。',
 
     'nav.guide': '? 指南',
+    'nav.tour': '界面导览',
     'nav.open': '打开',
     'nav.save': '保存',
     'nav.back': '回退',
@@ -208,7 +209,7 @@ export default {
     'guide.howWorks': '示例说明：',
 
     'welcome.badge': '交互式汇编编程学习环境',
-    'welcome.heading': '从零开始，真正看懂编程。',
+    'welcome.heading': '用正确的方式学编程 — 从零打好根基。',
     'welcome.lead': '把 CPU 比作一台简单的计算器，用清晰易懂的英文单词写代码，告别晦涩缩写与中断号，一步步亲眼看清指针、栈与堆的运行原理。',
     'welcome.featCalc': '计算器与 ALU',
     'welcome.featBits': '比特与字节',
