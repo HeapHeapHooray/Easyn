@@ -4,6 +4,13 @@
  * full runnable demos and click-to-insert snippets.
  */
 
+import {
+  getLocalizedGuideGroupTitle,
+  getLocalizedGuideItem,
+  t,
+  translateCodeComments,
+} from '../i18n/index.js';
+
 const REFERENCE_GROUPS = [
   {
     title: '0. Bits, Bytes & Memory Sizes (How Computers Store Everything)',
@@ -794,21 +801,23 @@ export class ReferenceModal {
 
   _renderUsageView(item) {
     const usage = item.usage;
+    const loc = getLocalizedGuideItem(item.syntax, { desc: item.desc, notes: usage.notes });
+    const localizedCode = translateCodeComments(usage.code);
     this.contentEl.innerHTML = `
       <div class="ref-usage-view">
         <div class="ref-usage-top">
-          <button id="btn-ref-back" class="btn btn-ghost btn-sm">&larr; Back to Guide</button>
+          <button id="btn-ref-back" class="btn btn-ghost btn-sm">${escapeHtml(t('guide.back'))}</button>
           <div class="panel-header-actions">
-            <button id="btn-ref-insert-short" class="btn btn-secondary btn-sm">+ Insert Short Snippet</button>
-            <button id="btn-ref-try-editor" class="btn btn-primary btn-sm">&#9654; Load &amp; Try in Editor</button>
+            <button id="btn-ref-insert-short" class="btn btn-secondary btn-sm">${escapeHtml(t('guide.insertShort'))}</button>
+            <button id="btn-ref-try-editor" class="btn btn-primary btn-sm">${escapeHtml(t('guide.tryEditor'))}</button>
           </div>
         </div>
 
         <div class="ref-usage-card">
           <div class="ref-usage-syntax mono">${escapeHtml(item.syntax)}</div>
-          <p class="ref-usage-desc">${escapeHtml(item.desc)}</p>
-          <p class="ref-usage-notes"><strong>How this example works:</strong> ${escapeHtml(usage.notes)}</p>
-          <pre class="ref-usage-code mono">${escapeHtml(usage.code)}</pre>
+          <p class="ref-usage-desc">${escapeHtml(loc.desc)}</p>
+          <p class="ref-usage-notes"><strong>${escapeHtml(t('guide.howWorks'))}</strong> ${escapeHtml(loc.notes || usage.notes)}</p>
+          <pre class="ref-usage-code mono">${escapeHtml(localizedCode)}</pre>
         </div>
       </div>
     `;
@@ -819,7 +828,7 @@ export class ReferenceModal {
     });
 
     document.getElementById('btn-ref-insert-short').addEventListener('click', () => {
-      this.callbacks.onInsertSnippet(item.example + '\n');
+      this.callbacks.onInsertSnippet(translateCodeComments(item.example) + '\n');
       this.close();
     });
 
@@ -843,26 +852,32 @@ export class ReferenceModal {
     /** @type {Array<object>} */
     const renderedItems = [];
 
-    const html = REFERENCE_GROUPS.map((group) => {
-      const matches = group.items.filter(
-        (item) =>
+    const html = REFERENCE_GROUPS.map((group, groupIdx) => {
+      const groupTitle = getLocalizedGuideGroupTitle(groupIdx, group.title);
+      const matches = group.items.filter((item) => {
+        const loc = getLocalizedGuideItem(item.syntax, { desc: item.desc });
+        return (
           !q ||
           item.syntax.toLowerCase().includes(q) ||
           item.desc.toLowerCase().includes(q) ||
+          loc.desc.toLowerCase().includes(q) ||
           item.example.toLowerCase().includes(q) ||
-          group.title.toLowerCase().includes(q)
-      );
+          group.title.toLowerCase().includes(q) ||
+          groupTitle.toLowerCase().includes(q)
+        );
+      });
       if (matches.length === 0) return '';
 
       const cards = matches
         .map((item) => {
           const itemIdx = renderedItems.push(item) - 1;
+          const loc = getLocalizedGuideItem(item.syntax, { desc: item.desc });
           const isCoding = item.isCode !== false && Boolean(item.usage);
           const actionsHtml = isCoding
             ? `
               <div class="ref-card-actions">
-                <button class="btn btn-accent btn-xs ref-usage-btn" data-item-idx="${itemIdx}">See usage example</button>
-                <button class="btn btn-ghost btn-xs ref-insert-btn" data-item-idx="${itemIdx}">+ Insert</button>
+                <button class="btn btn-accent btn-xs ref-usage-btn" data-item-idx="${itemIdx}">${escapeHtml(t('guide.seeExample'))}</button>
+                <button class="btn btn-ghost btn-xs ref-insert-btn" data-item-idx="${itemIdx}">${escapeHtml(t('guide.insert'))}</button>
               </div>
             `
             : '';
@@ -870,8 +885,8 @@ export class ReferenceModal {
           return `
             <div class="ref-card">
               <div class="ref-syntax">${escapeHtml(item.syntax)}</div>
-              <div class="ref-desc">${escapeHtml(item.desc)}</div>
-              <div class="ref-example">${escapeHtml(item.example)}</div>
+              <div class="ref-desc">${escapeHtml(loc.desc)}</div>
+              <div class="ref-example">${escapeHtml(translateCodeComments(item.example))}</div>
               ${actionsHtml}
             </div>
           `;
@@ -880,14 +895,14 @@ export class ReferenceModal {
 
       return `
         <div class="ref-group">
-          <h3>${escapeHtml(group.title)}</h3>
+          <h3>${escapeHtml(groupTitle)}</h3>
           <div class="ref-cards">${cards}</div>
         </div>
       `;
     }).join('');
 
     this.contentEl.innerHTML =
-      html || '<p style="color:#7b88ab;text-align:center;">No matching instructions found.</p>';
+      html || `<p style="color:#7b88ab;text-align:center;">${escapeHtml(t('guide.noMatches'))}</p>`;
 
     this.contentEl.querySelectorAll('.ref-usage-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -903,7 +918,7 @@ export class ReferenceModal {
       btn.addEventListener('click', () => {
         const item = renderedItems[Number(btn.dataset.itemIdx)];
         if (item) {
-          this.callbacks.onInsertSnippet(item.example + '\n');
+          this.callbacks.onInsertSnippet(translateCodeComments(item.example) + '\n');
           this.close();
         }
       });

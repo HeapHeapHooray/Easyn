@@ -5,6 +5,8 @@
  * beginner-friendly inline error diagnostics.
  */
 
+import { t } from '../i18n/index.js';
+
 const IO_WORDS = new Set([
   'print', 'println', 'print_text', 'print_number', 'print_char',
   'sleep', 'input', 'input_char', 'input_text', 'random', 'clear_screen', 'halt', 'stop',
@@ -209,7 +211,7 @@ export class CodeEditorView {
       this.errorsEl.innerHTML = errors
         .map(
           (e) =>
-            `<div class="parse-error-item"><strong>Line ${e.line}:</strong> ${escapeHtml(e.message)}</div>`
+            `<div class="parse-error-item"><strong>${escapeHtml(t('editor.line', { line: e.line }))}</strong> ${escapeHtml(e.message)}</div>`
         )
         .join('');
     }

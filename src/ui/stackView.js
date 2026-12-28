@@ -11,6 +11,8 @@
  * Clicking or hovering any slot spotlights that exact cell in the RAM Memory Map!
  */
 
+import { t } from '../i18n/index.js';
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -36,7 +38,10 @@ export class StackView {
     if (!state) return;
 
     const frames = state.callStack;
-    this.depthBadge.textContent = `${frames.length} Frame${frames.length === 1 ? '' : 's'}`;
+    this.depthBadge.textContent =
+      frames.length === 1
+        ? t('stack.frameCount', { n: frames.length })
+        : t('stack.framesCount', { n: frames.length });
 
     // Render newest (active) frame at the top, down to `main` at the bottom
     const reversed = [...frames].reverse();
@@ -63,7 +68,7 @@ export class StackView {
           const slotId = `frame-slot-${frame.id}-ret`;
           slotsHtml.push(`
             <div class="frame-slot" id="${slotId}" data-addr="${frame.returnAddrSlot}" data-desc="Return Address #${retIp} stored at Stack @${frame.returnAddrSlot}">
-              <span><span class="slot-tag slot-ret">RET</span> Return Address</span>
+              <span><span class="slot-tag slot-ret">RET</span> ${escapeHtml(t('stack.returnAddr'))}</span>
               <span><strong>#${retIp === -1 ? 'END' : retIp}</strong> @${frame.returnAddrSlot}</span>
             </div>
           `);
@@ -75,7 +80,7 @@ export class StackView {
           const slotId = `frame-slot-${frame.id}-fp`;
           slotsHtml.push(`
             <div class="frame-slot" id="${slotId}" data-addr="${frame.savedFpSlot}" data-desc="Saved Caller Frame Pointer (${savedFp}) at Stack @${frame.savedFpSlot}">
-              <span><span class="slot-tag slot-fp">FP</span> Saved Caller FP</span>
+              <span><span class="slot-tag slot-fp">FP</span> ${escapeHtml(t('stack.savedFp'))}</span>
               <span><strong>@${savedFp}</strong> @${frame.savedFpSlot}</span>
             </div>
           `);
@@ -95,7 +100,7 @@ export class StackView {
 
         if (slotsHtml.length === 0) {
           slotsHtml.push(
-            `<div class="frame-slot" style="cursor:default;color:#6e83a3;"><span>Top-level program frame (no locals)</span><span>SP=@${state.registers.SP}</span></div>`
+            `<div class="frame-slot" style="cursor:default;color:#6e83a3;"><span>${escapeHtml(t('stack.mainEmpty'))}</span><span>SP=@${state.registers.SP}</span></div>`
           );
         }
 

@@ -20,16 +20,7 @@ import {
   toPrintableChar,
   wrapToBitWidth,
 } from '../engine/constants.js';
-
-const MEMORY_LADDER = [
-  { unit: '1 Bit', size: '0 or 1', note: 'A single tiny switch (OFF or ON).' },
-  { unit: '1 Byte', size: '8 Bits (0–255)', note: '1 ASCII letter or 1 Easyn RAM address!' },
-  { unit: '16-bit Word', size: '2 Bytes', note: '−32,768..32,767 (Signed) or 0..65,535.' },
-  { unit: '32-bit Word', size: '4 Bytes', note: 'Up to ±2.1 billion (or 4 GB of addresses!).' },
-  { unit: '1 Kilobyte (KB)', size: '1,024 Bytes', note: 'About half a page of plain text.' },
-  { unit: '1 Megabyte (MB)', size: '1,024 KB', note: 'A short song or a ~500-page book.' },
-  { unit: '1 Gigabyte (GB)', size: '1,024 MB', note: 'Over 1 billion bytes (modern RAM!).' },
-];
+import { getMemoryLadder, t } from '../i18n/index.js';
 
 function compactWeight(bitPos, isSignBit) {
   const val = 2 ** bitPos;
@@ -72,15 +63,37 @@ export class BitsView {
 
   _renderLadder() {
     if (!this.ladderEl) return;
-    this.ladderEl.innerHTML = MEMORY_LADDER.map(
-      (row) => `
+    this.ladderEl.innerHTML = getMemoryLadder()
+      .map(
+        (row) => `
       <div class="ladder-row">
         <span class="ladder-unit">${row.unit}</span>
         <span class="ladder-size mono">${row.size}</span>
         <span class="ladder-note">${row.note}</span>
       </div>
     `
-    ).join('');
+      )
+      .join('');
+  }
+
+  _updateSourceOptions() {
+    if (!this.sourceSelect) return;
+    const cur = this.source;
+    this.sourceSelect.innerHTML = [
+      `<option value="A">${t('bits.inspectSlot', { reg: 'A' })}</option>`,
+      `<option value="B">${t('bits.inspectSlot', { reg: 'B' })}</option>`,
+      `<option value="C">${t('bits.inspectSlot', { reg: 'C' })}</option>`,
+      `<option value="D">${t('bits.inspectSlot', { reg: 'D' })}</option>`,
+      `<option value="LAST_RESULT">${t('bits.inspectLast')}</option>`,
+      `<option value="playground">${t('bits.sandbox')}</option>`,
+    ].join('');
+    this.sourceSelect.value = cur;
+  }
+
+  refreshLocale() {
+    this._updateSourceOptions();
+    this._renderLadder();
+    this.render(this.lastState);
   }
 
   _getCurrentValue(state) {
@@ -105,7 +118,14 @@ export class BitsView {
     const ch = toPrintableChar(displayVal);
 
     if (this.introEl) {
-      this.introEl.innerHTML = `Currently in <strong>${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'}</strong> mode (<strong>${spec.bytes} Byte${spec.bytes === 1 ? '' : 's'}</strong>, range <code>${spec.min.toLocaleString()}</code> to <code>${spec.max.toLocaleString()}</code>). Click any bit switch below to flip <code>0</code> &harr; <code>1</code>!`;
+      this.introEl.textContent = t('bits.intro', {
+        bits: spec.bitWidth,
+        mode: spec.signed ? t('calc.signed') : t('calc.unsigned'),
+        bytes: spec.bytes,
+        byteWord: spec.bytes === 1 ? t('bits.byte') : t('bits.bytes'),
+        min: spec.min.toLocaleString(),
+        max: spec.max.toLocaleString(),
+      });
     }
 
     // Group bits into 8-bit Bytes (Byte N-1 down to Byte 0)
@@ -141,7 +161,7 @@ export class BitsView {
       groupsHtml += `
         <div class="byte-group">
           <div class="byte-group-label">
-            <span>Byte ${byteIdx} (bits ${startBit}–${endBit})</span>
+            <span>${t('bits.byteGroup', { idx: byteIdx, start: startBit, end: endBit })}</span>
             <span>0x${byteUnsigned.toString(16).toUpperCase().padStart(2, '0')}</span>
           </div>
           <div class="bits-switches">${buttonsHtml}</div>
@@ -182,9 +202,9 @@ export class BitsView {
     const sumFormula =
       activeTerms.length > 0
         ? `${activeTerms.join(' + ').replace(/\+ -/g, '− ')} = ${displayVal.toLocaleString()}`
-        : '0 = 0 (all switches OFF)';
+        : t('bits.allOff');
 
-    this.formulaEl.innerHTML = `<strong>Binary math:</strong> <span class="mono">${sumFormula}</span>`;
+    this.formulaEl.innerHTML = `<strong>${t('bits.binaryMath')}</strong> <span class="mono">${sumFormula}</span>`;
 
     this.readoutEl.innerHTML = `
       <span class="bits-pill">Dec: <strong>${displayVal.toLocaleString()}</strong></span>

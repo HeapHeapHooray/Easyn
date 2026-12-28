@@ -94,7 +94,9 @@ export function toPrintableChar(val) {
   if (val === 10) return '\\n';
   if (val === 9) return '\\t';
   if (val === 0) return '\\0';
-  if (val >= 32 && val <= 126) return String.fromCharCode(val);
+  if ((val >= 32 && val <= 126) || (val >= 160 && val <= 0xffff)) {
+    return String.fromCharCode(val);
+  }
   return null;
 }
 

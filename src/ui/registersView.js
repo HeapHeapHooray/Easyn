@@ -10,11 +10,12 @@
  */
 
 import { ALU_REGISTER, GENERAL_REGISTERS, toHex, toPrintableChar } from '../engine/constants.js';
+import { t } from '../i18n/index.js';
 
 const SPECIAL_META = [
-  { name: 'IP', label: 'Next Instruction', prefix: '#' },
-  { name: 'SP', label: 'Stack Top', prefix: '@' },
-  { name: 'FP', label: 'Frame Base', prefix: '@' },
+  { name: 'IP', labelKey: 'calc.ipLabel', prefix: '#' },
+  { name: 'SP', labelKey: 'calc.spLabel', prefix: '@' },
+  { name: 'FP', labelKey: 'calc.fpLabel', prefix: '@' },
 ];
 
 const FLAG_ORDER = ['EQUAL', 'GREATER', 'LESS', 'ZERO', 'NEGATIVE', 'OVERFLOW'];
@@ -49,7 +50,7 @@ export class RegistersView {
 
       const ptrBadge = ptr
         ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="Pointer to @${ptr.targetAddr} (${ptr.kind})">&#8599; @${ptr.targetAddr} ${ptr.kind}</span>`
-        : `<span class="reg-sub">Slot ${reg}</span>`;
+        : `<span class="reg-sub">${t('calc.slot', { reg })}</span>`;
 
       const valueHtml =
         this.editingReg === reg
@@ -131,7 +132,7 @@ export class RegistersView {
             <span class="special-reg-name">${item.name}</span>
             <span class="special-reg-val">${item.prefix}${val}</span>
           </div>
-          <span class="special-reg-label">${item.label}</span>
+          <span class="special-reg-label">${t(item.labelKey)}</span>
         </div>
       `;
     }).join('');
@@ -158,7 +159,7 @@ export class RegistersView {
     // 3. Calculator ALU expression, LAST_RESULT register & Flag LEDs
     this.aluExprEl.textContent = state.aluEvent
       ? state.aluEvent.expression
-      : 'Idle — run math or compare to light up the ALU';
+      : t('calc.aluIdle');
 
     this._renderLastResult(state);
 
@@ -191,7 +192,7 @@ export class RegistersView {
       <div class="alu-result-card ${changed ? 'changed' : ''} ${ptr ? 'is-pointer' : ''}" id="reg-card-${reg}">
         <div class="alu-result-left">
           <span class="alu-result-name">${reg}</span>
-          <span class="alu-result-sub">ALU Screen &bull; ${ptrBadge}</span>
+          <span class="alu-result-sub">${t('calc.aluScreen')} &bull; ${ptrBadge}</span>
         </div>
         ${valueHtml}
       </div>

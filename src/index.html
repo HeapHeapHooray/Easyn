@@ -25,9 +25,9 @@
         </div>
         <div class="brand-text">
           <h1 class="brand-title">EASYN</h1>
-          <span class="brand-sub">Learn programming from the ground up</span>
+          <span class="brand-sub" data-i18n="app.subtitle">Learn programming from the ground up</span>
         </div>
-        <button id="btn-reference" class="btn btn-accent btn-sm" title="Open Language Reference (F1)">
+        <button id="btn-reference" class="btn btn-accent btn-sm" title="Open Language Reference (F1)" data-i18n="nav.guide">
           ? Guide
         </button>
       </div>
@@ -36,27 +36,27 @@
         <label for="lesson-select" class="sr-only">Choose Lesson</label>
         <select id="lesson-select" class="select-input" title="Choose a guided lesson or scratchpad"></select>
         <div id="file-tools-group" class="file-tools-group hidden">
-          <button id="btn-open-file" class="btn btn-ghost btn-sm" title="Open .easyn file (Ctrl+O)">Open</button>
-          <button id="btn-save-file" class="btn btn-ghost btn-sm" title="Save .easyn file (Ctrl+S)">Save</button>
+          <button id="btn-open-file" class="btn btn-ghost btn-sm" title="Open .easyn file (Ctrl+O)" data-i18n="nav.open">Open</button>
+          <button id="btn-save-file" class="btn btn-ghost btn-sm" title="Save .easyn file (Ctrl+S)" data-i18n="nav.save">Save</button>
         </div>
       </div>
 
       <div class="topbar-controls">
         <button id="btn-step-back" class="btn btn-secondary hidden" title="Step Backward — Time Travel (Shift+F10)">
-          <span class="icon">&#9194;</span> Back
+          <span class="icon">&#9194;</span> <span data-i18n="nav.back">Back</span>
         </button>
         <button id="btn-run" class="btn btn-primary" title="Run / Pause (F5)">
-          <span class="icon">&#9654;</span> Run
+          <span class="icon">&#9654;</span> <span data-i18n="nav.run">Run</span>
         </button>
         <button id="btn-step-forward" class="btn btn-secondary" title="Step Forward (F10)">
-          Step <span class="icon">&#9193;</span>
+          <span data-i18n="nav.step">Step</span> <span class="icon">&#9193;</span>
         </button>
         <button id="btn-reset" class="btn btn-ghost" title="Reset & Re-assemble (Ctrl+R)">
-          <span class="icon">&#8635;</span> Reset
+          <span class="icon">&#8635;</span> <span data-i18n="nav.reset">Reset</span>
         </button>
 
         <div id="speed-control-wrap" class="speed-control hidden" title="Execution speed (instructions per second)">
-          <label for="speed-slider">Speed</label>
+          <label for="speed-slider" data-i18n="nav.speed">Speed</label>
           <input id="speed-slider" type="range" min="1" max="10" value="4" />
           <span id="speed-label">4/s</span>
         </div>
@@ -66,15 +66,15 @@
         <!-- Progressive Disclosure View Menu -->
         <div class="view-menu-wrap" id="view-menu-wrap">
           <button id="btn-view-menu" class="btn btn-secondary btn-sm" aria-expanded="false" aria-controls="view-popover" title="Show or hide optional panels">
-            Panels <span id="view-count-badge" class="view-count-badge">Essential</span> &#9662;
+            <span data-i18n="nav.panels">Panels</span> <span id="view-count-badge" class="view-count-badge">Essential</span> &#9662;
           </button>
 
           <div id="view-popover" class="view-popover hidden" role="dialog" aria-label="Workspace Panels">
             <div class="view-popover-header">
-              <span>Workspace Panels</span>
+              <span data-i18n="panels.title">Workspace Panels</span>
               <div class="view-presets">
-                <button id="btn-preset-essential" class="btn btn-ghost btn-xs">Essential</button>
-                <button id="btn-preset-all" class="btn btn-accent btn-xs">Show All</button>
+                <button id="btn-preset-essential" class="btn btn-ghost btn-xs" data-i18n="panels.essential">Essential</button>
+                <button id="btn-preset-all" class="btn btn-accent btn-xs" data-i18n="panels.showAll">Show All</button>
               </div>
             </div>
 
@@ -82,69 +82,71 @@
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="bitsLab" />
                 <div>
-                  <strong>Bits, Bytes &amp; Memory Sizes</strong>
-                  <span>Flip 8 live bit switches &amp; explore B / KB / MB / GB</span>
+                  <strong data-i18n="panels.bitsLab.name">Bits, Bytes &amp; Memory Sizes</strong>
+                  <span data-i18n="panels.bitsLab.desc">Flip live bit switches &amp; explore B / KB / MB / GB</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="memory" />
                 <div>
-                  <strong>Memory Map (RAM)</strong>
-                  <span>256 cells for Data, Heap &amp; Stack + pointer arrows</span>
+                  <strong data-i18n="panels.memory.name">Memory Map (RAM)</strong>
+                  <span data-i18n="panels.memory.desc">256 cells for Data, Heap &amp; Stack + pointer arrows</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="stack" />
                 <div>
-                  <strong>Call Stack &amp; Frames</strong>
-                  <span>Watch function calls, args, return addresses &amp; locals</span>
+                  <strong data-i18n="panels.stack.name">Call Stack &amp; Frames</strong>
+                  <span data-i18n="panels.stack.desc">Watch function calls, args, return addresses &amp; locals</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="heap" />
                 <div>
-                  <strong>Heap Blocks Inspector</strong>
-                  <span>Track dynamic `allocate` &amp; `free` blocks in RAM</span>
+                  <strong data-i18n="panels.heap.name">Heap Blocks Inspector</strong>
+                  <span data-i18n="panels.heap.desc">Track dynamic `allocate` &amp; `free` blocks in RAM</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="cpuPointers" />
                 <div>
-                  <strong>CPU Pointers (IP, SP, FP)</strong>
-                  <span>Instruction, Stack &amp; Frame pointer registers</span>
+                  <strong data-i18n="panels.cpuPointers.name">CPU Pointers (IP, SP, FP)</strong>
+                  <span data-i18n="panels.cpuPointers.desc">Instruction, Stack &amp; Frame pointer registers</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="timeTravel" />
                 <div>
-                  <strong>Time Travel &amp; Speed</strong>
-                  <span>Step backward, timeline scrubber &amp; speed slider</span>
+                  <strong data-i18n="panels.timeTravel.name">Time Travel &amp; Speed</strong>
+                  <span data-i18n="panels.timeTravel.desc">Step backward, timeline scrubber &amp; speed slider</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="fileTools" />
                 <div>
-                  <strong>File Open / Save Buttons</strong>
-                  <span>Show Open &amp; Save buttons in the toolbar</span>
+                  <strong data-i18n="panels.fileTools.name">File Open / Save Buttons</strong>
+                  <span data-i18n="panels.fileTools.desc">Show Open &amp; Save buttons in the toolbar</span>
                 </div>
               </label>
 
               <label class="view-toggle-item">
                 <input type="checkbox" data-panel="lessonCard" checked />
                 <div>
-                  <strong>Lesson Guide</strong>
-                  <span>Step-by-step concept tips and challenges</span>
+                  <strong data-i18n="panels.lessonCard.name">Lesson Guide</strong>
+                  <span data-i18n="panels.lessonCard.desc">Step-by-step concept tips and challenges</span>
                 </div>
               </label>
             </div>
           </div>
         </div>
+
+        <select id="lang-select" class="select-input select-xs lang-select" aria-label="Language" title="Language / Sprache / Idioma / 言語 / 语言"></select>
 
         <a
           href="https://github.com/HeapHeapHooray/Easyn"
@@ -157,7 +159,7 @@
           <svg class="github-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
           </svg>
-          <span class="repo-link-text">GitHub</span>
+          <span class="repo-link-text" data-i18n="nav.github">GitHub</span>
         </a>
         <button id="btn-theme-toggle" class="btn btn-ghost btn-sm" title="Switch between Light and Dark theme" aria-label="Toggle Light/Dark theme">
           &#9790;
@@ -175,7 +177,7 @@
       </div>
 
       <div id="timeline-scrubber" class="timeline-scrubber hidden" title="Time-travel to any executed step">
-        <span class="timeline-label">Time Travel</span>
+        <span class="timeline-label" data-i18n="timeline.label">Time Travel</span>
         <input id="history-slider" type="range" min="0" max="0" value="0" />
         <span id="history-label" class="mono">Step 0 / 0</span>
       </div>
@@ -184,13 +186,13 @@
     <!-- =================== MOBILE TAB SWITCHER (<=860px) =================== -->
     <nav id="mobile-tabs" class="mobile-tabs" aria-label="Workspace Sections">
       <button type="button" class="mobile-tab active" data-mobile-tab="code">
-        Code &amp; Console
+        <span data-i18n="mobile.code">Code &amp; Console</span>
       </button>
       <button type="button" class="mobile-tab" data-mobile-tab="calc">
-        Calculator &amp; Stack <span id="dot-tab-calc" class="tab-dot hidden"></span>
+        <span data-i18n="mobile.calc">Calculator &amp; Stack</span> <span id="dot-tab-calc" class="tab-dot hidden"></span>
       </button>
       <button type="button" class="mobile-tab" data-mobile-tab="memory">
-        RAM Memory <span id="dot-tab-memory" class="tab-dot hidden"></span>
+        <span data-i18n="mobile.memory">RAM Memory</span> <span id="dot-tab-memory" class="tab-dot hidden"></span>
       </button>
     </nav>
 
@@ -209,9 +211,9 @@
               <h2 id="lesson-title">Lesson Title</h2>
             </div>
             <div class="lesson-card-actions">
-              <button id="btn-lesson-solution" class="btn btn-ghost btn-xs" title="Load challenge solution">Solution</button>
-              <button id="btn-lesson-reset" class="btn btn-ghost btn-xs" title="Restore starter code">Starter</button>
-              <button id="btn-lesson-toggle" class="btn btn-ghost btn-xs" title="Collapse/Expand guide">Hide</button>
+              <button id="btn-lesson-solution" class="btn btn-ghost btn-xs" title="Load challenge solution" data-i18n="lesson.solution">Solution</button>
+              <button id="btn-lesson-reset" class="btn btn-ghost btn-xs" title="Restore starter code" data-i18n="lesson.starter">Starter</button>
+              <button id="btn-lesson-toggle" class="btn btn-ghost btn-xs" title="Collapse/Expand guide" data-i18n="lesson.hide">Hide</button>
             </div>
           </div>
           <div id="lesson-card-body" class="lesson-card-body">
@@ -230,10 +232,10 @@
           <div class="panel-header">
             <div class="panel-title">
               <span class="dot dot-emerald"></span>
-              <h3>Program Code</h3>
+              <h3 data-i18n="editor.title">Program Code</h3>
               <span id="file-badge" class="muted-tag">unsaved</span>
             </div>
-            <span class="panel-hint">Click line numbers for breakpoints</span>
+            <span class="panel-hint" data-i18n="editor.hint">Click line numbers for breakpoints</span>
           </div>
 
           <div id="parse-errors" class="parse-errors hidden" role="alert"></div>
@@ -260,15 +262,15 @@
           <div class="panel-header">
             <div class="panel-title">
               <span class="dot dot-sky"></span>
-              <h3>Interactive Console</h3>
+              <h3 data-i18n="console.title">Interactive Console</h3>
             </div>
-            <button id="btn-clear-console" class="btn btn-ghost btn-xs">Clear</button>
+            <button id="btn-clear-console" class="btn btn-ghost btn-xs" data-i18n="console.clear">Clear</button>
           </div>
 
           <div id="sleep-banner" class="sleep-banner hidden">
             <div class="sleep-info">
               <span id="sleep-text">Sleeping...</span>
-              <button id="btn-skip-sleep" class="btn btn-ghost btn-xs">Skip Wait</button>
+              <button id="btn-skip-sleep" class="btn btn-ghost btn-xs" data-i18n="console.skipWait">Skip Wait</button>
             </div>
             <div class="sleep-track"><div id="sleep-progress" class="sleep-progress"></div></div>
           </div>
@@ -279,7 +281,7 @@
             <label id="console-input-prompt" for="console-input-field" class="console-prompt">Program Input (use `input A`, `input_char A`, or `input_text [buf]`)</label>
             <div class="console-input-row">
               <input id="console-input-field" type="text" class="text-input mono" placeholder="Waiting for an input instruction..." autocomplete="off" disabled />
-              <button id="console-input-submit" type="submit" class="btn btn-primary btn-sm" disabled>Send</button>
+              <button id="console-input-submit" type="submit" class="btn btn-primary btn-sm" disabled data-i18n="console.send">Send</button>
             </div>
             <span id="console-input-error" class="input-error hidden"></span>
           </form>
@@ -293,7 +295,7 @@
           <div class="panel-header">
             <div class="panel-title">
               <span class="dot dot-emerald"></span>
-              <h3>Calculator &amp; Slots</h3>
+              <h3 data-i18n="calc.title">Calculator &amp; Slots</h3>
             </div>
             <div class="panel-header-actions">
               <select id="bit-width-select" class="select-input select-xs" title="Choose CPU register bit width (8-bit, 16-bit, or 32-bit)">
@@ -302,8 +304,8 @@
                 <option value="32">32-bit (4B)</option>
               </select>
               <select id="signed-mode-select" class="select-input select-xs" title="Choose Signed (negative & positive) or Unsigned (0 and up)">
-                <option value="signed" selected>Signed</option>
-                <option value="unsigned">Unsigned</option>
+                <option value="signed" selected data-i18n="calc.signed">Signed</option>
+                <option value="unsigned" data-i18n="calc.unsigned">Unsigned</option>
               </select>
             </div>
           </div>
@@ -316,7 +318,7 @@
           <!-- Calculator ALU + LAST_RESULT + Flags -->
           <div class="alu-box">
             <div class="alu-header">
-              <span class="alu-title">Calculator ALU &amp; Flags</span>
+              <span class="alu-title" data-i18n="calc.aluTitle">Calculator ALU &amp; Flags</span>
               <span id="alu-expression" class="alu-expression mono">Idle — ready for math or compare</span>
             </div>
             <div id="alu-last-result" class="alu-last-result"></div>
@@ -326,16 +328,16 @@
 
         <!-- Gentle Progressive-Disclosure Tray (shown when optional panels are hidden) -->
         <div id="explore-more-card" class="explore-more-card">
-          <div class="explore-more-title">Want to look deeper inside the computer?</div>
-          <p class="explore-more-sub">
+          <div class="explore-more-title" data-i18n="explore.title">Want to look deeper inside the computer?</div>
+          <p class="explore-more-sub" data-i18n="explore.sub">
             Start with the Calculator above, then reveal more views whenever you're ready:
           </p>
           <div class="explore-chips">
-            <button class="explore-chip chip-bits" data-quick-panel="bitsLab">+ Bits &amp; Bytes</button>
-            <button class="explore-chip chip-data" data-quick-panel="memory">+ Memory Map (RAM)</button>
-            <button class="explore-chip chip-stack" data-quick-panel="stack">+ Call Stack</button>
-            <button class="explore-chip chip-heap" data-quick-panel="heap">+ Heap Blocks</button>
-            <button class="explore-chip chip-time" data-quick-panel="timeTravel">+ Time Travel</button>
+            <button class="explore-chip chip-bits" data-quick-panel="bitsLab" data-i18n="explore.bits">+ Bits &amp; Bytes</button>
+            <button class="explore-chip chip-data" data-quick-panel="memory" data-i18n="explore.memory">+ Memory Map (RAM)</button>
+            <button class="explore-chip chip-stack" data-quick-panel="stack" data-i18n="explore.stack">+ Call Stack</button>
+            <button class="explore-chip chip-heap" data-quick-panel="heap" data-i18n="explore.heap">+ Heap Blocks</button>
+            <button class="explore-chip chip-time" data-quick-panel="timeTravel" data-i18n="explore.time">+ Time Travel</button>
           </div>
         </div>
 
@@ -344,10 +346,10 @@
           <div class="panel-header">
             <div class="panel-title">
               <span class="dot dot-sky"></span>
-              <h3>Bits, Bytes &amp; Memory Sizes</h3>
+              <h3 data-i18n="bits.title">Bits, Bytes &amp; Memory Sizes</h3>
             </div>
             <div class="panel-header-actions">
-              <select id="bits-source-select" class="select-input select-xs" title="Choose which register to inspect as 8 bits">
+              <select id="bits-source-select" class="select-input select-xs" title="Choose which register to inspect as bits">
                 <option value="A">Inspect Slot A</option>
                 <option value="B">Inspect Slot B</option>
                 <option value="C">Inspect Slot C</option>
@@ -368,7 +370,7 @@
             <div id="bits-readout" class="bits-readout mono"></div>
 
             <div class="ladder-section">
-              <div class="subpanel-title">Memory Size Ladder</div>
+              <div class="subpanel-title" data-i18n="bits.ladderTitle">Memory Size Ladder</div>
               <div id="memory-size-ladder" class="memory-size-ladder"></div>
             </div>
           </div>
@@ -379,7 +381,7 @@
           <div class="panel-header">
             <div class="panel-title">
               <span class="dot dot-violet"></span>
-              <h3>Call Stack &amp; Frame Inspector</h3>
+              <h3 data-i18n="stack.title">Call Stack &amp; Frame Inspector</h3>
             </div>
             <div class="panel-header-actions">
               <span id="stack-depth-badge" class="badge badge-stack">1 Frame</span>
@@ -390,7 +392,7 @@
           <div id="stack-frames-list" class="stack-frames-list"></div>
 
           <div class="stack-feed-wrap">
-            <div class="subpanel-title">How the Stack Changed (Latest First)</div>
+            <div class="subpanel-title" data-i18n="stack.feedTitle">How the Stack Changed (Latest First)</div>
             <ul id="stack-events-feed" class="stack-events-feed mono"></ul>
           </div>
         </div>
@@ -402,18 +404,18 @@
           <div class="panel-header">
             <div class="panel-title">
               <span class="dot dot-amber"></span>
-              <h3>Live RAM Memory Map <span class="muted-tag">@0–@255</span></h3>
+              <h3><span data-i18n="memory.title">Live RAM Memory Map</span> <span class="muted-tag">@0–@255</span></h3>
             </div>
             <div class="memory-toolbar">
               <label class="toggle-chip" title="Draw SVG arrows for all active pointers">
                 <input id="toggle-pointer-arrows" type="checkbox" checked />
-                <span>Arrows</span>
+                <span data-i18n="memory.arrows">Arrows</span>
               </label>
               <select id="memory-format" class="select-input select-xs" title="Memory value display format">
-                <option value="dec">Dec + Char</option>
-                <option value="bin">Binary (Bits)</option>
-                <option value="hex">Hex</option>
-                <option value="ascii">ASCII</option>
+                <option value="dec" data-i18n="memory.fmtDec">Dec + Char</option>
+                <option value="bin" data-i18n="memory.fmtBin">Binary (Bits)</option>
+                <option value="hex" data-i18n="memory.fmtHex">Hex</option>
+                <option value="ascii" data-i18n="memory.fmtAscii">ASCII</option>
               </select>
               <button class="btn btn-ghost btn-xs" data-hide-panel="memory" title="Hide Memory Map">&times;</button>
             </div>
@@ -422,16 +424,16 @@
           <!-- Proportional RAM Zone Legend & Usage Bar -->
           <div class="zone-bar-wrap">
             <div class="zone-legend">
-              <span class="zone-pill zone-data">Data @0–63: <strong id="usage-data">0</strong>/64</span>
-              <span class="zone-pill zone-heap">Heap @64–159: <strong id="usage-heap">0</strong>/96</span>
-              <span class="zone-pill zone-stack">Stack @160–255: <strong id="usage-stack">0</strong>/96</span>
+              <span class="zone-pill zone-data"><span data-i18n="memory.zoneData">Data @0–63:</span> <strong id="usage-data">0</strong>/64</span>
+              <span class="zone-pill zone-heap"><span data-i18n="memory.zoneHeap">Heap @64–159:</span> <strong id="usage-heap">0</strong>/96</span>
+              <span class="zone-pill zone-stack"><span data-i18n="memory.zoneStack">Stack @160–255:</span> <strong id="usage-stack">0</strong>/96</span>
             </div>
             <div class="memory-filters" id="memory-filters" role="tablist">
-              <button class="filter-btn active" data-filter="active">Active Cells</button>
-              <button class="filter-btn" data-filter="all">All 256</button>
-              <button class="filter-btn" data-filter="data">Data</button>
-              <button class="filter-btn" data-filter="heap">Heap</button>
-              <button class="filter-btn" data-filter="stack">Stack</button>
+              <button class="filter-btn active" data-filter="active" data-i18n="memory.filterActive">Active Cells</button>
+              <button class="filter-btn" data-filter="all" data-i18n="memory.filterAll">All 256</button>
+              <button class="filter-btn" data-filter="data" data-i18n="memory.filterData">Data</button>
+              <button class="filter-btn" data-filter="heap" data-i18n="memory.filterHeap">Heap</button>
+              <button class="filter-btn" data-filter="stack" data-i18n="memory.filterStack">Stack</button>
             </div>
           </div>
 
@@ -446,7 +448,7 @@
           <!-- Optional: Heap Blocks Sub-Panel -->
           <div id="heap-subpanel" class="heap-subpanel hidden">
             <div class="subpanel-header">
-              <span class="subpanel-title">Heap Blocks (`allocate` / `free`)</span>
+              <span class="subpanel-title" data-i18n="memory.heapTitle">Heap Blocks (`allocate` / `free`)</span>
               <div class="panel-header-actions">
                 <span id="heap-block-count" class="muted-tag">0 blocks</span>
                 <button class="btn btn-ghost btn-xs" data-hide-panel="heap" title="Hide Heap Inspector">&times;</button>
@@ -466,8 +468,8 @@
         <div class="modal-brand">
           <img src="assets/icon_logo.png" alt="" class="modal-icon-logo" aria-hidden="true" />
           <div>
-            <h2 id="ref-title">Easyn Language Reference</h2>
-            <p class="modal-sub">Every instruction is a plain English word — zero cryptic mnemonics or `int 0x80`!</p>
+            <h2 id="ref-title" data-i18n="guide.title">Easyn Language Reference</h2>
+            <p class="modal-sub" data-i18n="guide.sub">Every instruction is a plain English word — zero cryptic mnemonics or `int 0x80`!</p>
           </div>
         </div>
         <div class="panel-header-actions">
@@ -479,11 +481,11 @@
           >
             GitHub &#8599;
           </a>
-          <button id="btn-close-reference" class="btn btn-ghost">&times; Close</button>
+          <button id="btn-close-reference" class="btn btn-ghost" data-i18n="guide.close">&times; Close</button>
         </div>
       </div>
       <div class="modal-search-bar">
-        <input id="ref-search" type="text" class="text-input" placeholder="Search instructions (e.g., allocate, print, function, pointer, sleep)..." />
+        <input id="ref-search" type="text" class="text-input" data-i18n-placeholder="guide.searchPlaceholder" placeholder="Search instructions (e.g., allocate, print, function, pointer, sleep)..." />
       </div>
       <div id="ref-content" class="modal-body"></div>
     </div>

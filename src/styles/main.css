@@ -461,6 +461,12 @@ body.theme-dark .brand-icon-logo {
   border-radius: 6px;
 }
 
+.lang-select {
+  max-width: 112px;
+  font-weight: 600;
+  padding: 4px 6px;
+}
+
 .speed-control {
   display: flex;
   align-items: center;

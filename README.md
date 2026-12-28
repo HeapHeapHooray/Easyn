@@ -32,6 +32,7 @@ Most beginners either start so high-level that **pointers, stack frames, and hea
   - **Live Editing** — Click *any* Calculator Slot or *any* RAM cell while paused to change its value on the fly.
   - **Time-Travel Debugging** — Step forward, step backward, or scrub the timeline slider to inspect any past state.
   - **Built-in 10-Lesson Interactive Curriculum** — Guided lessons from Calculator Basics → **Bits, Bytes & Memory Sizes** → Memory → **User Input** → Pointers → Loops → Stack Frames → Recursion → Heap → Putting It All Together.
+- **Multi-Language Interface** — Built-in translations for **English**, **Deutsch (German)**, **Español (Spanish)**, **Português (PT-BR)**, **日本語 (Japanese)**, and **中文 (简体 Chinese)** right in the top toolbar.
 - **Interactive Bits & Bytes Lab + Selectable Register Sizes** — Switch CPU registers between **8-bit (1B)**, **16-bit (2B, default)**, and **32-bit (4B)** in **Signed** or **Unsigned** mode with real hardware overflow wrapping & `OVERFLOW` flag, flip live bit switches (`1–4` bytes), view Memory cells in **Binary**, and explore the Memory Size Ladder (`Bit → Byte → KB → MB → GB`).
 
 ---

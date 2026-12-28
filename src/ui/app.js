@@ -20,16 +20,26 @@ import { MemoryView } from './memoryView.js';
 import { ConsoleView } from './consoleView.js';
 import { ReferenceModal } from './referenceModal.js';
 import { BitsView } from './bitsView.js';
+import {
+  LANGUAGES,
+  applyDomTranslations,
+  getLang,
+  getLocalizedLesson,
+  onLangChange,
+  setLang,
+  t,
+  translateCodeComments,
+} from '../i18n/index.js';
 
-const PANEL_LABELS = {
-  bitsLab: 'Bits & Bytes Lab',
-  memory: 'Memory Map (RAM)',
-  stack: 'Call Stack',
-  heap: 'Heap Blocks',
-  cpuPointers: 'CPU Pointers (IP/SP/FP)',
-  timeTravel: 'Time Travel',
-  fileTools: 'File Buttons',
-  lessonCard: 'Lesson Guide',
+const PANEL_LABEL_KEYS = {
+  bitsLab: 'panels.bitsLab.name',
+  memory: 'panels.memory.name',
+  stack: 'panels.stack.name',
+  heap: 'panels.heap.name',
+  cpuPointers: 'panels.cpuPointers.name',
+  timeTravel: 'panels.timeTravel.name',
+  fileTools: 'panels.fileTools.name',
+  lessonCard: 'panels.lessonCard.name',
 };
 
 const ESSENTIAL_PANELS = {
@@ -64,6 +74,8 @@ class EasynApp {
     this.currentLesson = CURRICULUM[0];
     this.currentFileName = 'lesson_1.easyn';
     this.hasCompileErrors = false;
+    this.baseSourceCode = null;
+    this.isUserModified = false;
 
     // Start in calm Essential mode so only Code, Console & Calculator show on open
     this.panels = { ...ESSENTIAL_PANELS };
@@ -90,6 +102,7 @@ class EasynApp {
     this.viewCountBadge = document.getElementById('view-count-badge');
 
     this.lessonSelect = document.getElementById('lesson-select');
+    this.langSelect = document.getElementById('lang-select');
     this.fileBadge = document.getElementById('file-badge');
     this.statusPill = document.getElementById('status-pill');
     this.narrationEl = document.getElementById('narration-text');
@@ -121,7 +134,10 @@ class EasynApp {
 
     // Initialize modular views
     this.editor = new CodeEditorView({
-      onChange: () => this._scheduleCompile(),
+      onChange: () => {
+        this.isUserModified = true;
+        this._scheduleCompile();
+      },
       onToggleBreakpoint: () => {},
     });
 
@@ -175,15 +191,61 @@ class EasynApp {
       },
     });
 
+    this._initLanguageSelector();
     this._populateLessons();
     this._bindControls();
     this._bindViewControls();
     this._bindMobileTabs();
     this._bindKeyboardAndDesktop();
+    applyDomTranslations();
+    this.bitsView.refreshLocale();
     this.applyPanelVisibility();
 
     // Load Lesson 1 on startup (calm Essential view!)
     this.loadLesson(CURRICULUM[0].id);
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Internationalization (Language Switcher)                                 */
+  /* ------------------------------------------------------------------------ */
+
+  _initLanguageSelector() {
+    if (!this.langSelect) return;
+    this.langSelect.innerHTML = LANGUAGES.map(
+      (l) => `<option value="${l.code}">${l.label} · ${l.nativeName}</option>`
+    ).join('');
+    this.langSelect.value = getLang();
+    document.documentElement.lang = getLang();
+    document.title = t('app.pageTitle');
+
+    this.langSelect.addEventListener('change', () => {
+      setLang(this.langSelect.value);
+    });
+
+    onLangChange(() => {
+      this._populateLessons();
+      if (this.currentLesson) {
+        this.lessonSelect.value = this.currentLesson.id;
+        this._renderLessonCard(this.currentLesson);
+      } else {
+        this.lessonSelect.value = 'scratchpad';
+      }
+      // Translate code comments & printed strings live if the user hasn't edited the code
+      if (!this.isUserModified && this.baseSourceCode !== null) {
+        const translated = translateCodeComments(this.baseSourceCode);
+        if (!this.vm.state || this.vm.state.stepCount === 0) {
+          this.editor.setCode(translated);
+          this.compileAndReset();
+        } else {
+          this.editor.textarea.value = translated;
+          this.editor.render();
+        }
+      }
+      this.bitsView.refreshLocale();
+      this.referenceModal.render(this.referenceModal.searchEl.value);
+      this.applyPanelVisibility();
+      this.renderAll();
+    });
   }
 
   /* ------------------------------------------------------------------------ */
@@ -277,15 +339,15 @@ class EasynApp {
       cb.checked = Boolean(p[cb.dataset.panel]);
     });
 
-    // Update topbar badge ("Essential", "Full View", or "+N Extra")
+    // Update topbar badge ("Essential", "All On", or "+N Extra")
     const optionalKeys = ['bitsLab', 'memory', 'stack', 'heap', 'cpuPointers', 'timeTravel', 'fileTools'];
     const openCount = optionalKeys.filter((k) => p[k]).length;
     if (openCount === 0) {
-      this.viewCountBadge.textContent = 'Essential';
+      this.viewCountBadge.textContent = t('panels.essential');
     } else if (openCount === optionalKeys.length) {
-      this.viewCountBadge.textContent = 'All On';
+      this.viewCountBadge.textContent = t('panels.allOn');
     } else {
-      this.viewCountBadge.textContent = `+${openCount} Extra`;
+      this.viewCountBadge.textContent = t('panels.extraCount', { count: openCount });
     }
 
     // Update calm "Want to look deeper?" tray (only show chips for hidden panels; hide tray when Stack is open)
@@ -315,10 +377,12 @@ class EasynApp {
       return;
     }
 
-    const names = missing.map((k) => PANEL_LABELS[k] || k).join(', ');
-    this.lessonPanelHintText.textContent = `Tip: This lesson uses ${names}.`;
+    const names = missing.map((k) => t(PANEL_LABEL_KEYS[k] || k)).join(', ');
+    this.lessonPanelHintText.textContent = t('lesson.tipUses', { panels: names });
     this.btnLessonRevealPanels.textContent =
-      missing.length === 1 ? `Show ${PANEL_LABELS[missing[0]]}` : 'Show Recommended Panels';
+      missing.length === 1
+        ? t('lesson.showOne', { panel: t(PANEL_LABEL_KEYS[missing[0]] || missing[0]) })
+        : t('lesson.showRecommended');
     this.lessonPanelHint.classList.remove('hidden');
   }
 
@@ -400,11 +464,27 @@ class EasynApp {
   /* ------------------------------------------------------------------------ */
 
   _populateLessons() {
-    const opts = CURRICULUM.map(
-      (l) => `<option value="${l.id}">${l.title}</option>`
-    );
-    opts.push('<option value="scratchpad">Scratchpad (Blank Canvas)</option>');
+    const prev = this.lessonSelect.value;
+    const opts = CURRICULUM.map((l) => {
+      const loc = getLocalizedLesson(l);
+      return `<option value="${l.id}">${loc.title}</option>`;
+    });
+    opts.push(`<option value="scratchpad">${t('nav.scratchpad')}</option>`);
     this.lessonSelect.innerHTML = opts.join('');
+    if (prev) this.lessonSelect.value = prev;
+  }
+
+  _renderLessonCard(lesson) {
+    const loc = getLocalizedLesson(lesson);
+    this.lessonCard.classList.toggle('hidden', !this.panels.lessonCard);
+    this.lessonConcept.textContent = loc.concept;
+    this.lessonTitle.textContent = loc.title;
+    this.lessonSummary.textContent = loc.summary;
+    this.lessonWatch.innerHTML = `<strong>${t('lesson.whatToWatch')}</strong> ${loc.whatToWatch}`;
+    this.lessonChallenge.textContent = loc.challenge;
+    const collapsed = this.lessonCardBody.classList.contains('hidden');
+    this.btnLessonToggle.textContent = collapsed ? t('lesson.show') : t('lesson.hide');
+    this._updateLessonPanelHint();
   }
 
   loadLesson(lessonId) {
@@ -413,7 +493,9 @@ class EasynApp {
       this.currentLesson = null;
       this.currentFileName = 'scratchpad.easyn';
       this.lessonCard.classList.add('hidden');
-      this.editor.setCode(SCRATCHPAD_TEMPLATE);
+      this.baseSourceCode = SCRATCHPAD_TEMPLATE;
+      this.isUserModified = false;
+      this.editor.setCode(translateCodeComments(SCRATCHPAD_TEMPLATE));
       this.fileBadge.textContent = this.currentFileName;
       this.compileAndReset();
       return;
@@ -424,16 +506,12 @@ class EasynApp {
     this.currentFileName = `${lesson.id}.easyn`;
     this.lessonSelect.value = lesson.id;
 
-    this.lessonCard.classList.toggle('hidden', !this.panels.lessonCard);
-    this.lessonConcept.textContent = lesson.concept;
-    this.lessonTitle.textContent = lesson.title;
-    this.lessonSummary.textContent = lesson.summary;
-    this.lessonWatch.innerHTML = `<strong>What to watch:</strong> ${lesson.whatToWatch}`;
-    this.lessonChallenge.textContent = lesson.challenge;
-    this._updateLessonPanelHint();
+    this._renderLessonCard(lesson);
 
     this.fileBadge.textContent = this.currentFileName;
-    this.editor.setCode(lesson.code);
+    this.baseSourceCode = lesson.code;
+    this.isUserModified = false;
+    this.editor.setCode(translateCodeComments(lesson.code));
     this.compileAndReset();
   }
 
@@ -481,13 +559,15 @@ class EasynApp {
     URL.revokeObjectURL(url);
   }
 
-  _loadExternalProgram(fileName, content) {
+  _loadExternalProgram(fileName, content, { translatable = false } = {}) {
     this.currentLesson = null;
     this.currentFileName = fileName;
     this.lessonSelect.value = 'scratchpad';
     this.lessonCard.classList.add('hidden');
     this.fileBadge.textContent = fileName;
-    this.editor.setCode(content);
+    this.baseSourceCode = translatable ? content : null;
+    this.isUserModified = false;
+    this.editor.setCode(translatable ? translateCodeComments(content) : content);
     this.compileAndReset();
   }
 
@@ -498,7 +578,7 @@ class EasynApp {
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_|_$/g, '')
       .slice(0, 24);
-    this._loadExternalProgram(`example_${safeName || 'demo'}.easyn`, code);
+    this._loadExternalProgram(`example_${safeName || 'demo'}.easyn`, code, { translatable: true });
     if (Array.isArray(recommendedPanels) && recommendedPanels.length > 0) {
       for (const key of recommendedPanels) {
         if (key in this.panels) this.panels[key] = true;
@@ -531,9 +611,9 @@ class EasynApp {
     if (!parsed.ok) {
       this.hasCompileErrors = true;
       this.editor.setErrors(parsed.errors);
-      this.statusPill.textContent = 'SYNTAX ERROR';
+      this.statusPill.textContent = t('status.syntaxError');
       this.statusPill.className = 'status-pill status-error';
-      this.narrationEl.textContent = `Line ${parsed.errors[0].line}: ${parsed.errors[0].message}`;
+      this.narrationEl.textContent = `${t('editor.line', { line: parsed.errors[0].line })} ${parsed.errors[0].message}`;
       this._updateControlButtons();
       return false;
     }
@@ -711,12 +791,12 @@ class EasynApp {
 
     // 1. Status Pill & Narrator
     const statusLabelMap = {
-      ready: this.isRunning ? 'RUNNING' : 'READY',
-      running: 'RUNNING',
-      waiting_sleep: 'SLEEPING',
-      waiting_input: 'WAITING FOR INPUT',
-      halted: 'FINISHED',
-      error: 'RUNTIME ERROR',
+      ready: this.isRunning ? t('status.running') : t('status.ready'),
+      running: t('status.running'),
+      waiting_sleep: t('status.waiting_sleep'),
+      waiting_input: t('status.waiting_input'),
+      halted: t('status.halted'),
+      error: t('status.error'),
     };
     const pillClass = this.isRunning && state.status === 'ready' ? 'running' : state.status;
     this.statusPill.textContent = statusLabelMap[state.status] || state.status.toUpperCase();
@@ -727,7 +807,7 @@ class EasynApp {
     const maxStep = Math.max(0, this.vm.history.length - 1);
     this.historySlider.max = String(maxStep);
     this.historySlider.value = String(this.vm.historyIndex);
-    this.historyLabel.textContent = `Step ${this.vm.historyIndex} / ${maxStep}`;
+    this.historyLabel.textContent = t('timeline.step', { cur: this.vm.historyIndex, max: maxStep });
 
     // 3. Editor active/last line highlighting
     const nextInst = this.vm.getNextInstruction();
@@ -763,8 +843,8 @@ class EasynApp {
     this.btnRun.disabled = blocked;
     this.btnRun.classList.toggle('running', this.isRunning);
     this.btnRun.innerHTML = this.isRunning
-      ? '<span class="icon">&#9208;</span> Pause'
-      : '<span class="icon">&#9654;</span> Run';
+      ? `<span class="icon">&#9208;</span> ${t('nav.pause')}`
+      : `<span class="icon">&#9654;</span> ${t('nav.run')}`;
 
     this.btnStepForward.disabled =
       blocked || st === 'halted' || st === 'error' || st === 'waiting_input';
@@ -807,25 +887,29 @@ class EasynApp {
     this.btnThemeToggle.addEventListener('click', () => {
       const isDark = document.body.classList.toggle('theme-dark');
       this.btnThemeToggle.innerHTML = isDark ? '&#9728;' : '&#9790;';
-      this.btnThemeToggle.title = isDark ? 'Switch to Light theme' : 'Switch to Dark theme';
+      this.btnThemeToggle.title = isDark ? t('nav.themeToLight') : t('nav.themeToDark');
     });
 
     // Lesson card buttons
     document.getElementById('btn-lesson-solution').addEventListener('click', () => {
       if (!this.currentLesson) return;
       this.pause();
-      this.editor.setCode(this.currentLesson.solution);
+      this.baseSourceCode = this.currentLesson.solution;
+      this.isUserModified = false;
+      this.editor.setCode(translateCodeComments(this.currentLesson.solution));
       this.compileAndReset();
     });
     document.getElementById('btn-lesson-reset').addEventListener('click', () => {
       if (!this.currentLesson) return;
       this.pause();
-      this.editor.setCode(this.currentLesson.code);
+      this.baseSourceCode = this.currentLesson.code;
+      this.isUserModified = false;
+      this.editor.setCode(translateCodeComments(this.currentLesson.code));
       this.compileAndReset();
     });
     this.btnLessonToggle.addEventListener('click', () => {
       const collapsed = this.lessonCardBody.classList.toggle('hidden');
-      this.btnLessonToggle.textContent = collapsed ? 'Show' : 'Hide';
+      this.btnLessonToggle.textContent = collapsed ? t('lesson.show') : t('lesson.hide');
     });
 
     // Speed slider readout

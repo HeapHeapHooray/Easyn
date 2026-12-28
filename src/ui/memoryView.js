@@ -20,6 +20,7 @@ import {
   toHex,
   toPrintableChar,
 } from '../engine/constants.js';
+import { t } from '../i18n/index.js';
 
 function escapeHtml(str) {
   return String(str)
@@ -110,10 +111,14 @@ export class MemoryView {
       const val = this.lastState.memory[info.targetAddr];
       const ch = toPrintableChar(val);
       const chStr = ch ? ` ('${ch}')` : '';
-      this.inspectorEl.innerHTML = `<strong>Pointer Trace:</strong> ${escapeHtml(info.label)} &rarr; Value inside <code>[@${info.targetAddr}]</code> is <strong>${val}${chStr}</strong>`;
+      this.inspectorEl.textContent = t('memory.pointerTrace', {
+        label: info.label,
+        addr: info.targetAddr,
+        val,
+        ch: chStr,
+      });
     } else {
-      this.inspectorEl.innerHTML =
-        'Hover over a <strong>pointer</strong> (pink badge) to trace its arrow to RAM, or <strong>click any cell</strong> to edit its value!';
+      this.inspectorEl.textContent = t('memory.pointerHint');
     }
 
     this.drawPointerOverlay();
@@ -177,7 +182,7 @@ export class MemoryView {
     }
 
     if (addresses.length === 0) {
-      this.gridEl.innerHTML = `<div class="memory-empty">No active cells in this view yet. Switch to <strong>All 256</strong> or run your program!</div>`;
+      this.gridEl.innerHTML = `<div class="memory-empty">${escapeHtml(t('memory.empty'))}</div>`;
     } else {
       this.gridEl.innerHTML = addresses
         .map((addr) => this._renderCell(addr, state))
@@ -188,10 +193,10 @@ export class MemoryView {
     // 3. Render Heap Blocks list
     const blocks = state.heapBlocks;
     const liveCount = blocks.filter((b) => b.allocated).length;
-    this.heapCountEl.textContent = `${liveCount} active / ${blocks.length} total`;
+    this.heapCountEl.textContent = t('memory.heapCount', { live: liveCount, total: blocks.length });
 
     if (blocks.length === 0) {
-      this.heapListEl.innerHTML = `<div class="muted-tag" style="padding:4px 6px;">No Heap allocations yet. Use <code>allocate A, 4</code> to reserve dynamic memory!</div>`;
+      this.heapListEl.innerHTML = `<div class="muted-tag" style="padding:4px 6px;">${escapeHtml(t('memory.heapEmpty'))}</div>`;
     } else {
       this.heapListEl.innerHTML = blocks
         .map((b) => {
@@ -203,7 +208,7 @@ export class MemoryView {
           return `
             <div class="heap-block-row ${b.allocated ? '' : 'freed'}" id="heap-block-${b.id}" data-start="${b.start}" data-label="${escapeHtml(b.label)}">
               <span><strong>${escapeHtml(b.label)}</strong> @${b.start}..@${b.start + b.size - 1} (${b.size})</span>
-              <span>${preview} <span class="heap-status ${b.allocated ? 'live' : 'freed'}">${b.allocated ? 'LIVE' : 'FREED'}</span></span>
+              <span>${preview} <span class="heap-status ${b.allocated ? 'live' : 'freed'}">${b.allocated ? escapeHtml(t('memory.heapLive')) : escapeHtml(t('memory.heapFreed'))}</span></span>
             </div>
           `;
         })

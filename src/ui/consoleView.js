@@ -3,6 +3,8 @@
  * @description Interactive Console Panel for `print`, `println`, `input`, `input_char`, `input_text`, and `sleep`.
  */
 
+import { t } from '../i18n/index.js';
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -63,7 +65,7 @@ export class ConsoleView {
 
     // 1. Console Output Lines
     if (state.consoleOutput.length === 0) {
-      this.outputEl.innerHTML = `<div class="console-empty">Output from <code>print</code> / <code>println</code> appears here. Use <code>input A</code>, <code>input_char A</code>, or <code>input_text [buf]</code> to ask for user input!</div>`;
+      this.outputEl.innerHTML = `<div class="console-empty">${escapeHtml(t('console.empty'))}</div>`;
     } else {
       this.outputEl.innerHTML = state.consoleOutput
         .map((entry) => `<div class="console-line type-${entry.type}">${escapeHtml(entry.text)}</div>`)
@@ -82,17 +84,17 @@ export class ConsoleView {
       this.inputPrompt.textContent = state.waitingFor.prompt;
       this.inputField.placeholder =
         state.waitingFor.mode === 'number'
-          ? 'Type a number and press Enter...'
+          ? t('console.placeholderNumber')
           : state.waitingFor.mode === 'char'
-          ? 'Type a single character and press Enter...'
-          : 'Type text and press Enter...';
+          ? t('console.placeholderChar')
+          : t('console.placeholderText');
       if (!this.wasWaiting) {
         this.inputError.classList.add('hidden');
         this.inputField.focus();
       }
     } else {
-      this.inputPrompt.textContent = 'Program Input (use `input A`, `input_char A`, or `input_text [buf]`)';
-      this.inputField.placeholder = 'Ready — runs when your code asks for input...';
+      this.inputPrompt.textContent = t('console.idlePrompt');
+      this.inputField.placeholder = t('console.idlePlaceholder');
       this.inputError.classList.add('hidden');
     }
     this.wasWaiting = isWaiting;
@@ -107,7 +109,10 @@ export class ConsoleView {
     this.sleepBanner.classList.remove('hidden');
     const remaining = Math.max(0, totalSec - elapsedSec);
     const pct = totalSec > 0 ? Math.min(100, (elapsedSec / totalSec) * 100) : 100;
-    this.sleepText.textContent = `Sleeping (${remaining.toFixed(2)}s left of ${totalSec}s)...`;
+    this.sleepText.textContent = t('console.sleeping', {
+      remaining: remaining.toFixed(2),
+      total: totalSec,
+    });
     this.sleepProgress.style.width = `${pct}%`;
   }
 }
