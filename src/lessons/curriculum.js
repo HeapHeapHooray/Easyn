@@ -244,16 +244,16 @@ halt`,
     whatToWatch:
       'Step carefully across `call add_and_double(4, 6)` and `local sum, 0`! Watch the Call Stack Frame Inspector AND the violet Stack cells (@255 downward) update together. Click any slot in the Frame Card to spotlight it in RAM!',
     challenge:
-      'Challenge: Write a second function `triple(n)` that returns `n * 3`, and call it with the result in A.',
-    code: `# Lesson 5: Functions & Observing the Stack
+      'Challenge: Write a second function `triple(n)` that returns `n * 3`, and call it with `LAST_RESULT`.',
+    code: `# Lesson 6: Functions & Observing the Stack
 # Watch the Call Stack Inspector and Stack RAM (@255 downward)!
 
 println "Calling add_and_double(4, 6)..."
 call add_and_double(4, 6)
 
-# Functions return their result in Calculator Slot A
-print "Returned result in Slot A = "
-println A
+# Functions return their result in LAST_RESULT (leaving A–D untouched!)
+print "Returned LAST_RESULT = "
+println LAST_RESULT
 halt
 
 function add_and_double(x, y):
@@ -264,14 +264,14 @@ function add_and_double(x, y):
 
     multiply sum, 2          # LAST_RESULT = 10 * 2 = 20
 
-    # 'return' puts LAST_RESULT into Slot A, wipes locals, restores FP, and jumps back!
+    # 'return' stores the return value in LAST_RESULT, wipes locals, restores FP, and jumps back!
     return LAST_RESULT
 end`,
     solution: `# Solution: Add a triple(n) function
 call add_and_double(4, 6)
-call triple(A)
+call triple(LAST_RESULT)
 print "Result = "
-println A
+println LAST_RESULT
 halt
 
 function add_and_double(x, y):
@@ -298,12 +298,12 @@ end`,
       'Watch 4 separate `factorial` frames stack on top of each other as `SP` moves downward from @255, then watch them unwind one-by-one multiplying 1 × 2 × 3 × 4 = 24!',
     challenge:
       'Challenge: Change `call factorial(4)` to `call factorial(5)` and watch the Stack grow deeper (result: 120).',
-    code: `# Lesson 6: Recursion — Watch Multiple Stack Frames Pile Up!
+    code: `# Lesson 7: Recursion — Watch Multiple Stack Frames Pile Up!
 println "Computing factorial(4)..."
 call factorial(4)
 
 print "4! = "
-println A
+println LAST_RESULT
 halt
 
 function factorial(n):
@@ -315,11 +315,11 @@ recurse_step:
     # Save our own 'n' safely inside THIS call's Stack Frame
     local my_n, n
 
-    decrement n              # LAST_RESULT = n - 1
+    decrement n                  # LAST_RESULT = n - 1
     call factorial(LAST_RESULT)  # Recursive call creates a brand-new Stack Frame!
 
-    # Now A holds factorial(n - 1). Multiply by OUR frame's saved my_n!
-    multiply A, my_n         # LAST_RESULT = A * my_n
+    # Now LAST_RESULT holds factorial(n - 1). Multiply by OUR frame's saved my_n!
+    multiply LAST_RESULT, my_n   # LAST_RESULT = factorial(n - 1) * my_n
     return LAST_RESULT
 end`,
     solution: `# Solution: factorial(5) = 120
@@ -327,7 +327,7 @@ println "Computing factorial(5)..."
 call factorial(5)
 
 print "5! = "
-println A
+println LAST_RESULT
 halt
 
 function factorial(n):
@@ -339,7 +339,7 @@ recurse_step:
     local my_n, n
     decrement n
     call factorial(LAST_RESULT)
-    multiply A, my_n
+    multiply LAST_RESULT, my_n
     return LAST_RESULT
 end`,
   },

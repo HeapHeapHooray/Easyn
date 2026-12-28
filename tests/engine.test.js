@@ -118,8 +118,9 @@ test('3. Pointers & pointer arithmetic via LAST_RESULT', () => {
   assert.equal(vm.state.registerPointers.LAST_RESULT.targetAddr, 1);
 });
 
-test('4. Functions, stack frames, locals & unwinding', () => {
+test('4. Functions, stack frames, locals & unwinding (return -> LAST_RESULT)', () => {
   const vm = runToHalt(`
+    set A, 99
     call add_and_double(4, 6)
     halt
 
@@ -132,7 +133,9 @@ test('4. Functions, stack frames, locals & unwinding', () => {
   `);
 
   assert.equal(vm.state.status, 'halted');
-  assert.equal(vm.state.registers.A, 20);
+  assert.equal(vm.state.registers.LAST_RESULT, 20);
+  // Function return must leave Slot A untouched!
+  assert.equal(vm.state.registers.A, 99);
   // Stack must be completely unwound back to INITIAL_SP and 1 frame (`main`)!
   assert.equal(vm.state.registers.SP, INITIAL_SP);
   assert.equal(vm.state.callStack.length, 1);
@@ -146,11 +149,11 @@ test('5. Functions defined BEFORE top-level code still start at top-level', () =
     end
 
     call triple(7)
-    println A
+    println LAST_RESULT
   `);
 
   assert.equal(vm.state.status, 'halted');
-  assert.equal(vm.state.registers.A, 21);
+  assert.equal(vm.state.registers.LAST_RESULT, 21);
   assert.equal(vm.state.consoleOutput[0].text, '21');
 });
 
@@ -167,13 +170,13 @@ test('6. Recursive factorial builds & unwinds multiple Stack Frames', () => {
         local saved_n, n
         decrement n
         call factorial(LAST_RESULT)
-        multiply A, saved_n
+        multiply LAST_RESULT, saved_n
         return LAST_RESULT
     end
   `);
 
   assert.equal(vm.state.status, 'halted');
-  assert.equal(vm.state.registers.A, 120);
+  assert.equal(vm.state.registers.LAST_RESULT, 120);
   assert.equal(vm.state.registers.SP, INITIAL_SP);
   assert.equal(vm.state.callStack.length, 1);
 });

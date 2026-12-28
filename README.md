@@ -74,7 +74,7 @@ println [greeting]           # External procedure: plain word, no int 0x80!
 call double_and_add(10, 5)   # Watch the Stack Frame appear live!
 
 print "Result = "
-println A
+println LAST_RESULT
 halt
 
 function double_and_add(x, y):

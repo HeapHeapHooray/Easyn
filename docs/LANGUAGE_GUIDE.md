@@ -10,7 +10,7 @@ Easyn is an intentionally simple, readable, assembly-like language where **every
 | Register | Role |
 |---|---|
 | `A`, `B`, `C`, `D` | General-purpose Calculator Slots. Hold numbers, ASCII character codes, or memory addresses (pointers). |
-| `LAST_RESULT` | **Calculator ALU Output Register** — Automatically receives the result of every math operation (`add`, `subtract`, `multiply`, `divide`, `modulo`, `increment`, `decrement`, `negate`) without overwriting the inputs! |
+| `LAST_RESULT` | **Calculator ALU & Function Output Register** — Automatically receives the result of every math operation (`add`, `subtract`, `multiply`, `divide`, `modulo`, `increment`, `decrement`, `negate`) and every `return <val>` from a function without overwriting Slots `A–D`! |
 | `IP` | **Instruction Pointer** — Index of the next instruction to run. |
 | `SP` | **Stack Pointer** — Address of the current top of the Stack (starts at `256`, moves downward to `160`). |
 | `FP` | **Frame Pointer** — Base address of the currently active function's Stack Frame. |
@@ -144,14 +144,14 @@ What happens on `call add_pair(4, 6)` — completely visible on the real Stack:
 3. The caller's **`FP`** is pushed onto the Stack.
 4. `FP` is set equal to `SP`.
 5. `local total, x` pushes a cell below `FP` (`[FP - 1]`).
-6. `return total` puts `total` in Slot `A`, resets `SP = FP` (discarding locals), pops saved `FP`, pops Return Address into `IP`, and cleans up arguments!
+6. `return total` puts `total` in `LAST_RESULT`, resets `SP = FP` (discarding locals), pops saved `FP`, pops Return Address into `IP`, and cleans up arguments!
 
 | Instruction | Description |
 |---|---|
 | `function name(p1, p2): ... end` | Define a function with 0 or more stack-backed parameters. |
 | `call name(a1, a2)` / `call name` | Push args, return address, and saved FP; jump into `name`. |
 | `local name, initial_val` | Push a named local variable into the active Stack Frame. |
-| `return` / `return val` | Optionally set `A = val`, unwind the Stack Frame, and return to caller. |
+| `return` / `return val` | Optionally set `LAST_RESULT = val`, unwind the Stack Frame, and return to caller. |
 | `push val` | Push a value onto the top of the Stack (`SP` decrements by 1). |
 | `pop reg` | Pop the top of the Stack into `reg` (`SP` increments by 1). |
 

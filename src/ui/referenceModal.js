@@ -454,11 +454,11 @@ halt`,
           code: `# Defining and calling a function
 call double(21)
 print "double(21) = "
-println A
+println LAST_RESULT
 
 call double(100)
 print "double(100) = "
-println A
+println LAST_RESULT
 halt
 
 function double(x):
@@ -477,7 +477,7 @@ end`,
           code: `# Passing multiple arguments to a function on the Stack
 call add_two(10, 25)
 print "10 + 25 = "
-println A
+println LAST_RESULT
 halt
 
 function add_two(x, y):
@@ -496,7 +496,7 @@ end`,
           code: `# Local variables live inside the active Stack Frame
 call square_plus_one(6)
 print "6^2 + 1 = "
-println A
+println LAST_RESULT
 halt
 
 function square_plus_one(n):
@@ -510,15 +510,15 @@ end`,
       },
       {
         syntax: 'return [value]',
-        desc: 'Optionally place `value` in Slot A, unwind locals & frame, and jump back to caller.',
+        desc: 'Optionally place `value` in `LAST_RESULT`, unwind locals & frame, and jump back to caller.',
         example: 'return LAST_RESULT',
         usage: {
-          notes: 'Demonstrates early `return` when a condition is met — placing the return value in Slot A and unwinding the frame cleanly.',
+          notes: 'Demonstrates early `return` when a condition is met — placing the return value in `LAST_RESULT` and unwinding the frame cleanly.',
           panels: ['stack', 'cpuPointers'],
           code: `# Returning early from a function
 call max_of(14, 29)
 print "Larger number = "
-println A
+println LAST_RESULT
 halt
 
 function max_of(x, y):

@@ -5,7 +5,7 @@ println "Calculating factorial(5)..."
 call factorial(5)
 
 print "5! = "
-println A
+println LAST_RESULT
 halt
 
 function factorial(n):
@@ -17,6 +17,6 @@ compute:
     local saved_n, n
     decrement n
     call factorial(LAST_RESULT)
-    multiply A, saved_n
+    multiply LAST_RESULT, saved_n
     return LAST_RESULT
 end

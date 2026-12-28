@@ -907,15 +907,13 @@ export class EasynVM {
       }
 
       case 'return': {
-        // Optional return value placed into Calculator Slot A
+        // Optional return value placed into LAST_RESULT
         let retValNote = '';
         if (ops.length === 1) {
           const valInfo = this._evalValue(ops[0]);
           const wrapped = wrapToBitWidth(valInfo.value, s.bitWidth, s.signed);
-          s.registers.A = wrapped.value;
-          s.registerPointers.A = valInfo.pointerInfo;
-          s.changedRegisters.push('A');
-          retValNote = `Placed return value ${wrapped.value} into Slot A. `;
+          this._writeAluResult(wrapped.value, valInfo.pointerInfo);
+          retValNote = `Placed return value ${wrapped.value} into LAST_RESULT. `;
         }
 
         if (s.callStack.length <= 1) {

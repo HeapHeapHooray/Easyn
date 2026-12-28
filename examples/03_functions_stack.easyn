@@ -5,7 +5,7 @@ println "Starting main..."
 call square_sum(3, 4)
 
 print "3^2 + 4^2 = "
-println A
+println LAST_RESULT
 halt
 
 function square(n):
@@ -18,10 +18,10 @@ function square_sum(x, y):
     local y_sq, 0
 
     call square(x)
-    set x_sq, A
+    set x_sq, LAST_RESULT
 
     call square(y)
-    set y_sq, A
+    set y_sq, LAST_RESULT
 
     add x_sq, y_sq             # LAST_RESULT = x_sq + y_sq
     return LAST_RESULT
