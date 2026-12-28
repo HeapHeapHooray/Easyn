@@ -141,7 +141,6 @@ export class WelcomeAndTour {
 
     this.btnSkip?.addEventListener('click', () => this.endTour());
     this.btnClose?.addEventListener('click', () => this.endTour());
-    this.backdrop?.addEventListener('click', () => this.endTour());
 
     window.addEventListener('resize', () => {
       if (this.active) this._positionOverlay();
