@@ -1,0 +1,41 @@
+/**
+ * @file src/i18n/guideNotes/de.js
+ * @description German translations for "How this example works" notes in the Language Guide.
+ */
+
+export default {
+  '1 Byte = 8 Bits (0 to 255)': 'Speichert Byte 65 (binär 01000001) in Platz A, gibt es als Zahl und UNICODE-Buchstabe \'A\' aus und verdoppelt dann 1 bis 8, damit du die Bitverschiebung im Bits-&-Bytes-Labor siehst.',
+  'Selectable Register Width: 8 / 16 / 32-bit': 'Stelle im Rechner-Kopf auf 8-Bit Vorzeichenbehaftet und führe Schritt für Schritt aus, um zu sehen, wie 127 + 1 überläuft und zu -128 wird (oder teste 8-Bit Vorzeichenlos mit 255 + 1 = 0)!',
+  'number name = 42': 'Deklariert eine statische Zahl bei @0, liest sie in Platz A, addiert 25 über die ALU und speichert `LAST_RESULT` zurück in `[score]`.',
+  'text name = "Hello!"': 'Speichert jeden Buchstaben von "Hallo, Easyn!" als aufeinanderfolgende UNICODE-Codes mit abschließender 0 (Null-Terminator) in Statischen Daten und gibt den Text aus dem Speicher aus.',
+  'array name = [10, 20, 30]': 'Speichert drei aufeinanderfolgende Zahlen in Statischen Daten und liest jedes Element mit Offset-Schreibweise `[nums]`, `[nums + 1]` und `[nums + 2]`.',
+  'reserve name, count': 'Reserviert 8 leere Zellen in Statischen Daten, schreibt Zeichen in die ersten drei Zellen + Null-Terminator `0` und gibt den entstandenen Text aus!',
+  'set dest, value': 'Lädt Werte in die Rechner-Plätze A und B, kopiert A nach C und schreibt direkt in eine statische Speicherzelle.',
+  'address reg, label': 'Nimmt die Adresse von `secret` und legt sie in Platz A. Fahre mit der Maus über Platz A im Rechner, um den Zeigerpfeil direkt in den RAM zu verfolgen!',
+  'read reg, [addr]': 'Nutzt einen Zeiger in Platz A mit Offsets `[A]`, `[A + 1]` und `[A + 2]`, um Werte aus einer Liste in Rechner-Plätze zu laden.',
+  'write [addr], value': 'Ändert ein Listenelement direkt über einen Zeiger mit `write [A + 1], 999`.',
+  'swap reg1, reg2': 'Tauscht die Rechner-Plätze A und B in einem einzigen Schritt ohne Hilfsplatz.',
+  'LAST_RESULT': 'Zeigt, wie `add` und `multiply` die Plätze A und B unverändert lassen und jedes Ergebnis in die ALU-Anzeige `LAST_RESULT` schreiben.',
+  'add left, right': 'Addiert zwei Plätze und verkettet eine weitere Addition mit `LAST_RESULT`.',
+  'subtract left, right': 'Subtrahiert zwei Zahlen und zeigt, wie das Flag NEGATIVE aufleuchtet, wenn das Ergebnis kleiner als Null ist.',
+  'multiply / divide / modulo': 'Demonstriert `multiply`, Ganzzahl-`divide` und `modulo` (Rest) mit 17 ÷ 5 = 3 Rest 2.',
+  'increment / decrement / negate': 'Wendet unäre Mathe (`increment`, `decrement`, `negate`) auf Platz A an — A bleibt unverändert, bis du `LAST_RESULT` ausdrücklich speicherst.',
+  'compare left, right': 'Vergleicht A mit B und gibt anhand der Rechner-Flags aus, ob A kleiner, gleich oder größer ist.',
+  'jump label': 'Nutzt `jump`, um direkt über eine Anweisung hinweg zu einer benannten Marke zu springen.',
+  'jump_if_equal / jump_if_not_equal': 'Wiederholt eine Schleife mit `jump_if_not_equal`, bis der Zähler 4 erreicht.',
+  'jump_if_greater / jump_if_less': 'Zählt mit `compare` und `jump_if_greater` von 5 bis 1 herunter.',
+  'function name(p1, p2): ... end': 'Definiert `double(x)` und ruft sie zweimal auf. Öffne Call-Stack & Speicherkarte, um den Stack-Frame entstehen und verschwinden zu sehen!',
+  'call name(arg1, arg2)': 'Ruft `add_two(10, 25)` auf — beobachte, wie beide Argumente, die Rücksprungadresse und der alte FP auf den Stack gelegt werden!',
+  'local var_name, initial_val': 'Erstellt zwei lokale Variablen (`sq` und `result`) direkt im Stack-Frame der Funktion und zeigt, wie sie bei `return` automatisch verschwinden.',
+  'return [value]': 'Zeigt ein vorzeitiges `return`, sobald eine Bedingung erfüllt ist — legt den Rückgabewert in `LAST_RESULT` ab und räumt den Frame sauber auf.',
+  'push val / pop reg': 'Legt 10, 20, 30 auf den Stack und holt sie in umgekehrter Reihenfolge (LIFO) zurück: erst 30, dann 20, dann 10!',
+  'allocate reg, size, "label"': 'Allokiert 3 Zellen auf dem Heap, schreibt Werte per Zeigerarithmetik hinein, liest sie zurück und gibt den Block sauber frei.',
+  'free ptr_reg': 'Allokiert zwei Heap-Blöcke, gibt den ersten frei und allokiert dann einen dritten, um zu zeigen, wie freie Heap-Zellen sofort wiederverwendet werden!',
+  'print / println arg': 'Gibt einen statischen Text aus dem Speicher, einen direkten Text und einen Registerwert aus — ganz ohne kryptische Syscalls.',
+  'print_text / print_number / print_char': 'Zeigt den Unterschied zwischen 65 als Zahl (`print_number`) und als UNICODE-Buchstabe (`print_char`), plus explizites `print_text`.',
+  'sleep seconds': 'Pausiert sanft zwischen Zeilen mit einem Live-Countdown-Balken in der Konsole.',
+  'input dest / input_char dest': 'Fragt dich in der Konsole nach einer Zahl und einem Zeichen, verdoppelt deine Zahl per ALU und gibt beides aus!',
+  'input_text [addr] [, max_len]': 'Reserviert einen 16-Zellen-Puffer in Statischen Daten, liest deinen Namen direkt in den RAM und begrüßt dich!',
+  'random reg, min, max': 'Simuliert das Würfeln mit zwei 6-seitigen Würfeln und addiert beide mit der ALU!',
+  'clear_screen / halt': 'Gibt eine kurze Nachricht aus, wartet eine halbe Sekunde, leert die Konsole mit `clear_screen`, gibt neuen Text aus und stoppt sauber mit `halt`.',
+};

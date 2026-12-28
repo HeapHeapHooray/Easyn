@@ -415,7 +415,7 @@
                 <option value="dec" data-i18n="memory.fmtDec">Dec + Char</option>
                 <option value="bin" data-i18n="memory.fmtBin">Binary (Bits)</option>
                 <option value="hex" data-i18n="memory.fmtHex">Hex</option>
-                <option value="ascii" data-i18n="memory.fmtAscii">ASCII</option>
+                <option value="unicode" data-i18n="memory.fmtUnicode">UNICODE</option>
               </select>
               <button class="btn btn-ghost btn-xs" data-hide-panel="memory" title="Hide Memory Map">&times;</button>
             </div>
@@ -424,17 +424,18 @@
           <!-- Proportional RAM Zone Legend & Usage Bar -->
           <div class="zone-bar-wrap">
             <div class="zone-legend">
-              <span class="zone-pill zone-data"><span data-i18n="memory.zoneData">Data @0–63:</span> <strong id="usage-data">0</strong>/64</span>
-              <span class="zone-pill zone-heap"><span data-i18n="memory.zoneHeap">Heap @64–159:</span> <strong id="usage-heap">0</strong>/96</span>
-              <span class="zone-pill zone-stack"><span data-i18n="memory.zoneStack">Stack @160–255:</span> <strong id="usage-stack">0</strong>/96</span>
+              <button type="button" class="zone-pill zone-data" data-zone-jump="data"><span data-i18n="memory.zoneData">Static Data @0–63:</span> <strong id="usage-data">0</strong>/64</button>
+              <button type="button" class="zone-pill zone-heap" data-zone-jump="heap"><span data-i18n="memory.zoneHeap">Heap @64–159:</span> <strong id="usage-heap">0</strong>/96</button>
+              <button type="button" class="zone-pill zone-stack" data-zone-jump="stack"><span data-i18n="memory.zoneStack">Stack @160–255:</span> <strong id="usage-stack">0</strong>/96</button>
             </div>
             <div class="memory-filters" id="memory-filters" role="tablist">
               <button class="filter-btn active" data-filter="active" data-i18n="memory.filterActive">Active Cells</button>
               <button class="filter-btn" data-filter="all" data-i18n="memory.filterAll">All 256</button>
-              <button class="filter-btn" data-filter="data" data-i18n="memory.filterData">Data</button>
+              <button class="filter-btn" data-filter="data" data-i18n="memory.filterData">Static Data</button>
               <button class="filter-btn" data-filter="heap" data-i18n="memory.filterHeap">Heap</button>
               <button class="filter-btn" data-filter="stack" data-i18n="memory.filterStack">Stack</button>
             </div>
+            <div id="memory-filter-info" class="memory-filter-info zone-active" aria-live="polite"></div>
           </div>
 
           <!-- Pointer Hover Inspector Banner -->
@@ -459,6 +460,61 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- ================= WELCOME PAGE OVERLAY (ALWAYS SHOWN ON ENTRY) ================= -->
+  <div id="welcome-overlay" class="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-heading">
+    <div class="welcome-card">
+      <div class="welcome-top-row">
+        <span class="welcome-pill-tag" data-i18n="welcome.badge">Interactive Assembly Playground</span>
+        <select id="welcome-lang-select" class="select-input select-xs lang-select" aria-label="Language"></select>
+      </div>
+
+      <img src="assets/title_logo.png" alt="Easyn" class="welcome-logo" />
+
+      <h2 id="welcome-heading" class="welcome-heading" data-i18n="welcome.heading">
+        Learn programming from the ground up.
+      </h2>
+      <p class="welcome-lead" data-i18n="welcome.lead">
+        Compare a CPU to a simple pocket calculator, write plain-English instructions with zero cryptic mnemonics, and watch pointers, the stack, and the heap come alive step by step.
+      </p>
+
+      <div class="welcome-highlights">
+        <span class="welcome-chip chip-bits" data-i18n="welcome.featCalc">Calculator &amp; ALU</span>
+        <span class="welcome-chip chip-data" data-i18n="welcome.featBits">Bits &amp; Bytes</span>
+        <span class="welcome-chip chip-stack" data-i18n="welcome.featStack">Functions &amp; Stack</span>
+        <span class="welcome-chip chip-heap" data-i18n="welcome.featHeap">Pointers &amp; Heap</span>
+      </div>
+
+      <div class="welcome-actions">
+        <button id="btn-take-tour" class="btn btn-primary welcome-btn-primary" data-i18n="welcome.takeTour">
+          &#9654; Take Tour
+        </button>
+        <button id="btn-skip-tour" class="btn btn-secondary welcome-btn-secondary" data-i18n="welcome.skipTour">
+          Skip Tour
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VISUAL INTERFACE TOUR OVERLAY ================= -->
+  <div id="tour-backdrop" class="tour-backdrop hidden" aria-hidden="true"></div>
+  <div id="tour-spotlight" class="tour-spotlight hidden" aria-hidden="true"></div>
+  <div id="tour-popover" class="tour-popover hidden" role="dialog" aria-modal="true" aria-labelledby="tour-step-title">
+    <div class="tour-popover-top">
+      <span id="tour-step-counter" class="badge badge-data">Step 1 / 8</span>
+      <button id="btn-tour-close" class="btn btn-ghost btn-xs" title="Skip Tour">&times;</button>
+    </div>
+    <h3 id="tour-step-title" class="tour-step-title">Tour Step</h3>
+    <p id="tour-step-body" class="tour-step-body"></p>
+    <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+    <div class="tour-popover-footer">
+      <button id="btn-tour-skip" class="btn btn-ghost btn-xs" data-i18n="tour.skip">Skip Tour</button>
+      <div class="panel-header-actions">
+        <button id="btn-tour-prev" class="btn btn-secondary btn-sm" data-i18n="tour.prev">&larr; Back</button>
+        <button id="btn-tour-next" class="btn btn-primary btn-sm" data-i18n="tour.next">Next &rarr;</button>
+      </div>
+    </div>
   </div>
 
   <!-- ================= LANGUAGE REFERENCE MODAL ================= -->

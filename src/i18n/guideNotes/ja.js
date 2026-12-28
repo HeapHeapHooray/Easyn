@@ -1,0 +1,41 @@
+/**
+ * @file src/i18n/guideNotes/ja.js
+ * @description Japanese translations for "How this example works" notes in the Language Guide.
+ */
+
+export default {
+  '1 Byte = 8 Bits (0 to 255)': 'スロットAにバイト65（2進数 01000001）を入れ、数値とUNICODE文字 \'A\' として出力した後、1から8まで2倍にしてビット移動をビット＆バイト実験室で確認します。',
+  'Selectable Register Width: 8 / 16 / 32-bit': '電卓ヘッダーを8ビット符号付きに切り替え、ステップ実行で 127 + 1 が OVERFLOW して -128 に折り返される様子を見てみよう（8ビット符号なしで 255 + 1 = 0 も試せます）！',
+  'number name = 42': '@0 に静的数値を宣言し、スロットAへ読み込み、ALUで25を足して `LAST_RESULT` を `[score]` に書き戻します。',
+  'text name = "Hello!"': '「こんにちは、Easyn!」の各文字を末尾0（ヌル終端）のUNICODEコードとして静的データに並べ、メモリから出力します。',
+  'array name = [10, 20, 30]': '静的データに3つの連続した数値を保存し、`[nums]`、`[nums + 1]`、`[nums + 2]` のオフセット記法で順に読み込みます。',
+  'reserve name, count': '静的データに8セルの空きを予約し、先頭3セルに文字＋末尾に `0` を書き込んで文字列として出力します！',
+  'set dest, value': '電卓スロットA・Bに値を設定し、AをCにコピーして、静的メモリセルへ直接書き込みます。',
+  'address reg, label': '`secret` のメモリアドレスを取得してスロットAに入れます。電卓のスロットAにカーソルを合わせてRAMへの矢印を追跡しよう！',
+  'read reg, [addr]': 'スロットAのポインタとオフセット `[A]`、`[A + 1]`、`[A + 2]` を使って配列の値を各スロットへ読み込みます。',
+  'write [addr], value': '`write [A + 1], 999` を使い、ポインタ経由で配列の要素を直接書き換えます。',
+  'swap reg1, reg2': '一時スロットなしで1ステップでスロットAとBの中身を入れ替えます。',
+  'LAST_RESULT': '`add` や `multiply` が A と B を壊さず、すべての結果を ALU の `LAST_RESULT` に出力する仕組みを示します。',
+  'add left, right': '2つのスロットを足し算し、`LAST_RESULT` を使ってさらに足し算をつなげます。',
+  'subtract left, right': '引き算の結果が0未満になると NEGATIVE フラグが点灯する様子を確認します。',
+  'multiply / divide / modulo': '`multiply`、整数 `divide`、`modulo`（余り）を 17 ÷ 5 = 3 余り 2 で実演します。',
+  'increment / decrement / negate': 'スロットAに単項演算（`increment`、`decrement`、`negate`）を適用します。明示的に保存するまで A は変わりません。',
+  'compare left, right': 'AとBを比較し、電卓フラグを使って小さい・等しい・大きいを判定して出力します。',
+  'jump label': '`jump` を使って途中の命令を飛び越し、指定したラベルへ移動します。',
+  'jump_if_equal / jump_if_not_equal': '`jump_if_not_equal` でカウンタが4になるまでループを繰り返します。',
+  'jump_if_greater / jump_if_less': '`compare` と `jump_if_greater` を使って5から1へカウントダウンします。',
+  'function name(p1, p2): ... end': '`double(x)` を定義して2回呼び出します。コールスタックとメモリマップを開いてフレームの作成と解放を見よう！',
+  'call name(arg1, arg2)': '`add_two(10, 25)` を呼び出します — 2つの引数、戻り番地、旧FPがスタックに積まれる様子を観察しよう！',
+  'local var_name, initial_val': '関数のスタックフレーム内に2つのローカル変数（`sq` と `result`）を作り、`return` で自動消去される様子を見ます。',
+  'return [value]': '条件を満たしたときの早期 `return` を実演 — 戻り値を `LAST_RESULT` に入れ、フレームをきれいに片付けます。',
+  'push val / pop reg': '10、20、30 をスタックに積み、後入れ先出し（LIFO）順で 30 → 20 → 10 と取り出します！',
+  'allocate reg, size, "label"': 'ヒープに3セル確保し、ポインタ演算で値を書き込んで読み戻した後、きれいに解放します。',
+  'free ptr_reg': 'ヒープブロックを2つ確保し、最初の1つを解放してから3つ目を確保して、解放セルが即再利用される様子を示します！',
+  'print / println arg': 'メモリ上の静的文字列、直接書いた文字列、レジスタ値をシステムコールなしで分かりやすく出力します。',
+  'print_text / print_number / print_char': '65を数値（`print_number`）として出す場合とUNICODE文字（`print_char`）として出す場合の違い、さらに `print_text` を示します。',
+  'sleep seconds': 'コンソールにライブカウントダウンバーを表示しながら行間で滑らかに待機します。',
+  'input dest / input_char dest': 'コンソールで数値と1文字の入力を受け取り、ALUで数値を2倍にして両方出力します！',
+  'input_text [addr] [, max_len]': '静的データに16セルのバッファを予約し、入力された名前をRAMに直接書き込んで挨拶します！',
+  'random reg, min, max': '6面サイコロを2個振るシミュレーションを行い、ALUで合計を計算します！',
+  'clear_screen / halt': 'メッセージを表示して0.6秒待ち、`clear_screen` で画面を消去し、新しいメッセージを出して `halt` で終了します。',
+};

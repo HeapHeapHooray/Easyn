@@ -34,6 +34,12 @@ import {
   toPrintableChar,
   wrapToBitWidth,
 } from './constants.js';
+import { localizeKeyword, t } from '../i18n/index.js';
+
+function localizeZone(zone) {
+  if (!zone) return '';
+  return t(`vm.zone.${zone}`);
+}
 
 /**
  * Deep-clone a VM state snapshot for time-travel debugging.
@@ -118,7 +124,14 @@ export class EasynVM {
       }
       this.state.changedRegisters = changed;
       this.state.changedAddresses = [];
-      this.state.narration = `Switched CPU word size to ${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'} (${spec.bytes} byte${spec.bytes === 1 ? '' : 's'}, range ${spec.min.toLocaleString()} to ${spec.max.toLocaleString()}).`;
+      this.state.narration = t('vm.switchedWordSize', {
+        bitWidth: spec.bitWidth,
+        mode: spec.signed ? t('vm.modeSigned') : t('vm.modeUnsigned'),
+        bytes: spec.bytes,
+        byteUnit: spec.bytes === 1 ? t('vm.byteSingular') : t('vm.bytePlural'),
+        min: spec.min.toLocaleString(),
+        max: spec.max.toLocaleString(),
+      });
       this._pushHistory();
     }
   }
@@ -180,7 +193,11 @@ export class EasynVM {
         },
       ],
       stackEvents: [
-        `Initialized Stack empty: SP = ${INITIAL_SP}, FP = ${INITIAL_FP}. First push lands at @${MEMORY_ZONES.STACK.end}.`,
+        t('vm.stackInit', {
+          sp: INITIAL_SP,
+          fp: INITIAL_FP,
+          end: MEMORY_ZONES.STACK.end,
+        }),
       ],
       consoleOutput: [],
       status: isEmpty ? 'halted' : 'ready', // ready | running | waiting_sleep | waiting_input | halted | error
@@ -188,9 +205,7 @@ export class EasynVM {
       waitingFor: null,
       lastInstructionIndex: null,
       lastInstructionLine: null,
-      narration: isEmpty
-        ? 'No executable instructions yet. Write some Easyn code and press Step or Run!'
-        : 'Ready! Press Step Forward to watch each instruction execute, or click any register/memory cell to experiment.',
+      narration: isEmpty ? t('vm.narrationEmpty') : t('vm.narrationReady'),
       aluEvent: null,
       changedRegisters: [],
       changedAddresses: [],
@@ -280,9 +295,17 @@ export class EasynVM {
     this.state.changedRegisters = [upper];
     this.state.changedAddresses = [];
     const wrapNote = wrapped.overflowed
-      ? ` (wrapped from ${wrapped.raw} to fit ${this.state.bitWidth}-bit ${this.state.signed ? 'Signed' : 'Unsigned'})`
+      ? t('vm.wrapBitMode', {
+          raw: wrapped.raw,
+          bitWidth: this.state.bitWidth,
+          mode: this.state.signed ? t('vm.modeSigned') : t('vm.modeUnsigned'),
+        })
       : '';
-    this.state.narration = `Interactive edit: You manually set Register ${upper} to ${wrapped.value}${wrapNote}.`;
+    this.state.narration = t('vm.editRegister', {
+      reg: upper,
+      val: wrapped.value,
+      wrapNote,
+    });
     this._pushHistory();
   }
 
@@ -309,9 +332,14 @@ export class EasynVM {
     this.state.changedRegisters = [];
     this.state.changedAddresses = [addr];
     const wrapNote = wrapped.overflowed
-      ? ` (wrapped from ${wrapped.raw} to fit ${this.state.bitWidth}-bit)`
+      ? t('vm.wrapBit', { raw: wrapped.raw, bitWidth: this.state.bitWidth })
       : '';
-    this.state.narration = `Interactive edit: You manually wrote ${wrapped.value} into Memory Cell @${addr} (${getMemoryZone(addr)})${wrapNote}.`;
+    this.state.narration = t('vm.editMemory', {
+      val: wrapped.value,
+      addr,
+      zone: localizeZone(getMemoryZone(addr)),
+      wrapNote,
+    });
     this._pushHistory();
   }
 
@@ -329,10 +357,10 @@ export class EasynVM {
     const haltAfter = Boolean(wait?.haltAfter);
     this.state.waitingFor = null;
     if (haltAfter) {
-      this._haltProgram(`Woke up after sleeping for ${secs} second(s). Program finished!`);
+      this._haltProgram(t('vm.wokeHalt', { secs }));
     } else {
       this.state.status = 'ready';
-      this.state.narration = `Woke up after sleeping for ${secs} second(s). Ready for the next instruction.`;
+      this.state.narration = t('vm.wokeReady', { secs });
     }
     this._pushHistory();
   }
@@ -344,7 +372,7 @@ export class EasynVM {
    */
   submitInput(rawText) {
     if (!this.state || this.state.status !== 'waiting_input' || !this.state.waitingFor) {
-      return { ok: false, message: 'Program is not currently waiting for input.' };
+      return { ok: false, message: t('vm.errNotWaitingInput') };
     }
 
     const wait = this.state.waitingFor;
@@ -353,7 +381,7 @@ export class EasynVM {
     if (wait.mode === 'number') {
       const parsed = Number(trimmed);
       if (trimmed === '' || !Number.isFinite(parsed)) {
-        return { ok: false, message: 'Please enter a valid number (for example: 42).' };
+        return { ok: false, message: t('vm.errInvalidNumber') };
       }
       const wrapped = wrapToBitWidth(parsed, this.state.bitWidth, this.state.signed);
       let destDesc;
@@ -361,13 +389,13 @@ export class EasynVM {
         this.state.memory[wait.addr] = wrapped.value;
         this.state.changedRegisters = [];
         this.state.changedAddresses = [wait.addr];
-        destDesc = `Memory cell @${wait.addr}`;
+        destDesc = t('vm.destMemoryCell', { addr: wait.addr });
       } else {
         this.state.registers[wait.destReg] = wrapped.value;
         this.state.registerPointers[wait.destReg] = null;
         this.state.changedRegisters = [wait.destReg];
         this.state.changedAddresses = [];
-        destDesc = `Calculator Slot ${wait.destReg}`;
+        destDesc = t('vm.destSlot', { reg: wait.destReg });
       }
       this.state.consoleOutput.push({
         type: 'input',
@@ -375,14 +403,20 @@ export class EasynVM {
         step: this.state.stepCount,
       });
       this.state.waitingFor = null;
-      const wrapNote = wrapped.overflowed ? ` (wrapped to ${this.state.bitWidth}-bit)` : '';
+      const wrapNote = wrapped.overflowed
+        ? t('vm.wrapToBit', { bitWidth: this.state.bitWidth })
+        : '';
       if (wait.haltAfter) {
         this._haltProgram(
-          `Received input ${wrapped.value}${wrapNote} from the user and stored it in ${destDesc}. Program finished!`
+          t('vm.receivedInputHalt', { val: wrapped.value, wrapNote, dest: destDesc })
         );
       } else {
         this.state.status = 'ready';
-        this.state.narration = `Received input ${wrapped.value}${wrapNote} from the user and stored it in ${destDesc}.`;
+        this.state.narration = t('vm.receivedInput', {
+          val: wrapped.value,
+          wrapNote,
+          dest: destDesc,
+        });
       }
       this._pushHistory();
       return { ok: true };
@@ -391,7 +425,7 @@ export class EasynVM {
     if (wait.mode === 'char') {
       const text = String(rawText ?? '');
       if (text.length === 0) {
-        return { ok: false, message: 'Please type a single character (for example: A).' };
+        return { ok: false, message: t('vm.errInvalidChar') };
       }
       const ch = text[0];
       const code = wrapToBitWidth(ch.charCodeAt(0), this.state.bitWidth, this.state.signed).value;
@@ -400,27 +434,27 @@ export class EasynVM {
         this.state.memory[wait.addr] = code;
         this.state.changedRegisters = [];
         this.state.changedAddresses = [wait.addr];
-        destDesc = `Memory cell @${wait.addr}`;
+        destDesc = t('vm.destMemoryCell', { addr: wait.addr });
       } else {
         this.state.registers[wait.destReg] = code;
         this.state.registerPointers[wait.destReg] = null;
         this.state.changedRegisters = [wait.destReg];
         this.state.changedAddresses = [];
-        destDesc = `Calculator Slot ${wait.destReg}`;
+        destDesc = t('vm.destSlot', { reg: wait.destReg });
       }
       this.state.consoleOutput.push({
         type: 'input',
-        text: `> '${ch}' (ASCII ${code})`,
+        text: `> '${ch}' (UNICODE ${code})`,
         step: this.state.stepCount,
       });
       this.state.waitingFor = null;
       if (wait.haltAfter) {
         this._haltProgram(
-          `Received character '${ch}' (ASCII ${code}) and stored it in ${destDesc}. Program finished!`
+          t('vm.receivedCharHalt', { ch, code, dest: destDesc })
         );
       } else {
         this.state.status = 'ready';
-        this.state.narration = `Received character '${ch}' (ASCII ${code}) and stored it in ${destDesc}.`;
+        this.state.narration = t('vm.receivedChar', { ch, code, dest: destDesc });
       }
       this._pushHistory();
       return { ok: true };
@@ -452,17 +486,17 @@ export class EasynVM {
       this.state.waitingFor = null;
       if (wait.haltAfter) {
         this._haltProgram(
-          `Stored user text "${clipped}" (+ null terminator) in memory starting at @${wait.addr}. Program finished!`
+          t('vm.storedTextHalt', { text: clipped, addr: wait.addr })
         );
       } else {
         this.state.status = 'ready';
-        this.state.narration = `Stored user text "${clipped}" (+ null terminator) in memory starting at @${wait.addr}.`;
+        this.state.narration = t('vm.storedText', { text: clipped, addr: wait.addr });
       }
       this._pushHistory();
       return { ok: true };
     }
 
-    return { ok: false, message: 'Unknown input mode.' };
+    return { ok: false, message: t('vm.errUnknownInputMode') };
   }
 
   /* ------------------------------------------------------------------------ */
@@ -475,7 +509,7 @@ export class EasynVM {
    */
   step() {
     if (!this.program || !this.state) {
-      throw new Error('No program loaded.');
+      throw new Error(t('vm.errNoProgram'));
     }
 
     if (
@@ -489,7 +523,7 @@ export class EasynVM {
 
     const inst = this.program.instructions[this.state.registers.IP];
     if (!inst) {
-      this._haltProgram('Reached the end of the program.');
+      this._haltProgram(t('vm.reachedEnd'));
       this._pushHistory();
       return this.state;
     }
@@ -527,7 +561,7 @@ export class EasynVM {
         }
       } else if (s.status !== 'halted' && s.status !== 'error') {
         if (nextIp === null || nextIp === undefined || nextIp >= this.program.instructions.length) {
-          this._haltProgram(s.narration + ' Program finished!');
+          this._haltProgram(t('vm.programFinishedSuffix', { narration: s.narration }));
         } else {
           s.registers.IP = nextIp;
         }
@@ -539,10 +573,10 @@ export class EasynVM {
         instruction: inst.raw,
         message: err.message || String(err),
       };
-      s.narration = `Runtime Error on line ${inst.line}: ${s.error.message}`;
+      s.narration = t('vm.runtimeError', { line: inst.line, message: s.error.message });
       s.consoleOutput.push({
         type: 'error',
-        text: `[Error on line ${inst.line}] ${s.error.message}`,
+        text: t('vm.consoleError', { line: inst.line, message: s.error.message }),
         step: s.stepCount,
       });
     }
@@ -570,7 +604,11 @@ export class EasynVM {
         const src = ops[1];
         const evaluated = this._evalValue(src);
         const writeDesc = this._writeDestination(dest, evaluated.value, evaluated.pointerInfo);
-        s.narration = `\`${inst.raw}\` → ${evaluated.desc}, then ${writeDesc}.`;
+        s.narration = t('vm.moveNarration', {
+          raw: inst.raw,
+          evalDesc: evaluated.desc,
+          writeDesc,
+        });
         return undefined;
       }
 
@@ -586,13 +624,18 @@ export class EasynVM {
         };
         s.changedRegisters.push(destReg);
         s.activePointerLinks.push({ from: `reg:${destReg}`, toAddr: addrInfo.address });
-        s.narration = `\`${inst.raw}\` → Stored the memory address of ${addrInfo.label} (@${addrInfo.address}) into Slot ${destReg}. ${destReg} is now a pointer!`;
+        s.narration = t('vm.addressNarration', {
+          raw: inst.raw,
+          label: addrInfo.label,
+          addr: addrInfo.address,
+          reg: destReg,
+        });
         return undefined;
       }
 
       case 'swap': {
         if (ops[0].type !== 'register' || ops[1].type !== 'register') {
-          throw new Error('`swap` works on two Calculator Registers, e.g. `swap A, B`.');
+          throw new Error(t('vm.errSwapRegisters'));
         }
         const r1 = ops[0].name;
         const r2 = ops[1].name;
@@ -603,7 +646,13 @@ export class EasynVM {
         s.registers[r2] = tmpVal;
         s.registerPointers[r2] = tmpPtr;
         s.changedRegisters.push(r1, r2);
-        s.narration = `\`${inst.raw}\` → Swapped Slot ${r1} (now ${s.registers[r1]}) and Slot ${r2} (now ${s.registers[r2]}).`;
+        s.narration = t('vm.swapNarration', {
+          raw: inst.raw,
+          r1,
+          v1: s.registers[r1],
+          r2,
+          v2: s.registers[r2],
+        });
         return undefined;
       }
 
@@ -629,13 +678,13 @@ export class EasynVM {
           symbol = '×';
         } else if (inst.opcode === 'divide') {
           if (right.value === 0) {
-            throw new Error('Cannot divide by zero! Just like a real calculator, division by 0 is undefined.');
+            throw new Error(t('vm.errDivZero'));
           }
           result = Math.trunc(left.value / right.value);
           symbol = '÷';
         } else {
           if (right.value === 0) {
-            throw new Error('Cannot take modulo (remainder) by zero!');
+            throw new Error(t('vm.errModZero'));
           }
           result = left.value % right.value;
           symbol = '%';
@@ -657,7 +706,14 @@ export class EasynVM {
         this._updateMathFlags(finalVal, wrapped.overflowed);
         const spec = getBitWidthSpec(s.bitWidth, s.signed);
         const overflowMsg = wrapped.overflowed
-          ? ` OVERFLOW! ${result} exceeded ${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'} (${spec.min}..${spec.max}), wrapped to ${finalVal}!`
+          ? t('vm.aluOverflowNote', {
+              result,
+              bitWidth: spec.bitWidth,
+              mode: spec.signed ? t('vm.modeSigned') : t('vm.modeUnsigned'),
+              min: spec.min,
+              max: spec.max,
+              finalVal,
+            })
           : '';
         s.aluEvent = {
           op: inst.opcode,
@@ -667,14 +723,27 @@ export class EasynVM {
           result: finalVal,
           overflowed: wrapped.overflowed,
           expression: wrapped.overflowed
-            ? `${left.value} ${symbol} ${right.value} = ${result} → wrapped to ${finalVal} (OVERFLOW)`
+            ? t('vm.aluExprOverflow', {
+                left: left.value,
+                symbol,
+                right: right.value,
+                result,
+                finalVal,
+              })
             : `${left.value} ${symbol} ${right.value} = ${finalVal}`,
         };
 
         const ptrNote = nextPtr
-          ? ` (Pointer arithmetic: LAST_RESULT now points to @${finalVal} in ${nextPtr.kind.toUpperCase()}!)`
+          ? t('vm.aluPtrArith', { addr: finalVal, zone: localizeZone(nextPtr.kind) })
           : '';
-        s.narration = `Calculator ALU: ${left.value} ${symbol} ${right.value} = ${finalVal} → stored in LAST_RESULT.${overflowMsg}${ptrNote}`;
+        s.narration = t('vm.aluBinaryNarration', {
+          left: left.value,
+          symbol,
+          right: right.value,
+          finalVal,
+          overflowMsg,
+          ptrNote,
+        });
         return undefined;
       }
 
@@ -708,7 +777,14 @@ export class EasynVM {
         this._updateMathFlags(finalVal, wrapped.overflowed);
         const spec = getBitWidthSpec(s.bitWidth, s.signed);
         const overflowMsg = wrapped.overflowed
-          ? ` OVERFLOW! ${rawResult} exceeded ${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'} (${spec.min}..${spec.max}), wrapped to ${finalVal}!`
+          ? t('vm.aluOverflowNote', {
+              result: rawResult,
+              bitWidth: spec.bitWidth,
+              mode: spec.signed ? t('vm.modeSigned') : t('vm.modeUnsigned'),
+              min: spec.min,
+              max: spec.max,
+              finalVal,
+            })
           : '';
         s.aluEvent = {
           op: inst.opcode,
@@ -718,11 +794,20 @@ export class EasynVM {
           result: finalVal,
           overflowed: wrapped.overflowed,
           expression: wrapped.overflowed
-            ? `${exprPrefix} = ${rawResult} → wrapped to ${finalVal} (OVERFLOW)`
+            ? t('vm.aluUnaryExprOverflow', {
+                expr: exprPrefix,
+                result: rawResult,
+                finalVal,
+              })
             : `${exprPrefix} = ${finalVal}`,
         };
-        const ptrNote = nextPtr ? ` (Pointer stepped to @${finalVal} in LAST_RESULT!)` : '';
-        s.narration = `Calculator ALU: ${exprPrefix} = ${finalVal} → stored in LAST_RESULT.${overflowMsg}${ptrNote}`;
+        const ptrNote = nextPtr ? t('vm.aluPtrStepped', { addr: finalVal }) : '';
+        s.narration = t('vm.aluUnaryNarration', {
+          expr: exprPrefix,
+          finalVal,
+          overflowMsg,
+          ptrNote,
+        });
         return undefined;
       }
 
@@ -745,13 +830,18 @@ export class EasynVM {
           left: left.value,
           right: right.value,
           result: rel,
-          expression: `Compare ${left.value} vs ${right.value} → ${left.value} ${rel} ${right.value}`,
+          expression: t('vm.compareExpr', { left: left.value, right: right.value, rel }),
         };
         const lit = Object.entries(s.flags)
           .filter(([, v]) => v)
-          .map(([k]) => k)
+          .map(([k]) => t(`flag.${k}`))
           .join(', ');
-        s.narration = `Compared ${left.value} and ${right.value} (${left.value} ${rel} ${right.value}). Lit flags: ${lit || 'none'}.`;
+        s.narration = t('vm.compareNarration', {
+          left: left.value,
+          right: right.value,
+          rel,
+          flags: lit || t('vm.none'),
+        });
         return undefined;
       }
 
@@ -769,10 +859,10 @@ export class EasynVM {
         const shouldJump = this._checkJumpCondition(inst.opcode);
         if (shouldJump) {
           s.changedRegisters.push('IP');
-          s.narration = `Condition met → Jumped to label \`${label}:\` (Instruction #${targetIp}).`;
+          s.narration = t('vm.jumpTaken', { label, ip: targetIp });
           return targetIp;
         }
-        s.narration = `Condition NOT met for \`${inst.opcode}\` → Continuing to the next line.`;
+        s.narration = t('vm.jumpNotTaken', { opcode: localizeKeyword(inst.opcode) });
         return undefined;
       }
 
@@ -786,8 +876,8 @@ export class EasynVM {
           frameId: this._currentFrame().id,
           pointerInfo: valInfo.pointerInfo,
         });
-        this._recordStackEvent(`push ${valInfo.value} → SP moved down to @${addr}, stored ${valInfo.value}.`);
-        s.narration = `Pushed ${valInfo.value} onto the Stack at @${addr} (SP is now ${s.registers.SP}).`;
+        this._recordStackEvent(t('vm.stackEventPush', { val: valInfo.value, addr }));
+        s.narration = t('vm.pushNarration', { val: valInfo.value, addr, sp: s.registers.SP });
         return undefined;
       }
 
@@ -800,8 +890,15 @@ export class EasynVM {
         s.registers[destReg] = wrapped;
         s.registerPointers[destReg] = meta?.pointerInfo || null;
         s.changedRegisters.push(destReg);
-        this._recordStackEvent(`pop ${destReg} ← read ${wrapped} from @${addr}, SP moved up to ${s.registers.SP}.`);
-        s.narration = `Popped ${wrapped} off the Stack (@${addr}) into Calculator Slot ${destReg} (SP is now ${s.registers.SP}).`;
+        this._recordStackEvent(
+          t('vm.stackEventPop', { reg: destReg, val: wrapped, addr, sp: s.registers.SP })
+        );
+        s.narration = t('vm.popNarration', {
+          val: wrapped,
+          addr,
+          reg: destReg,
+          sp: s.registers.SP,
+        });
         return undefined;
       }
 
@@ -814,7 +911,11 @@ export class EasynVM {
           // Re-assign existing local slot in this frame
           s.memory[existing.address] = initInfo.value;
           s.changedAddresses.push(existing.address);
-          s.narration = `Updated local variable \`${varName}\` at Stack @${existing.address} to ${initInfo.value}.`;
+          s.narration = t('vm.localUpdated', {
+            name: varName,
+            addr: existing.address,
+            val: initInfo.value,
+          });
           return undefined;
         }
 
@@ -829,9 +930,14 @@ export class EasynVM {
         const fpOffset = addr - frame.fp; // negative offset like -1, -2
         frame.locals.push({ name: varName, address: addr, fpOffset });
         this._recordStackEvent(
-          `local ${varName} = ${initInfo.value} → reserved Stack cell @${addr} [FP${fpOffset}].`
+          t('vm.stackEventLocal', { name: varName, val: initInfo.value, addr, offset: fpOffset })
         );
-        s.narration = `Created local variable \`${varName}\` = ${initInfo.value} on the Stack at @${addr} ([FP${fpOffset}]).`;
+        s.narration = t('vm.localCreated', {
+          name: varName,
+          val: initInfo.value,
+          addr,
+          offset: fpOffset,
+        });
         return undefined;
       }
 
@@ -860,7 +966,7 @@ export class EasynVM {
             pointerInfo: argVal.pointerInfo,
           });
           paramEntries.unshift({ name: pName, address: argAddr, fpOffset: 2 + i });
-          breakdown.push(`pushed ${pName}=${argVal.value} @${argAddr}`);
+          breakdown.push(t('vm.callStepArg', { name: pName, val: argVal.value, addr: argAddr }));
         }
 
         // 2. Push Return Address onto the Stack
@@ -870,7 +976,9 @@ export class EasynVM {
           label: 'return addr',
           frameId: newFrameId,
         });
-        breakdown.push(`pushed return addr #${returnIp ?? 'END'} @${retSlot}`);
+        breakdown.push(
+          t('vm.callStepRet', { ip: returnIp ?? t('vm.endLabel'), addr: retSlot })
+        );
 
         // 3. Push Caller's Frame Pointer (FP) onto the Stack
         const oldFp = s.registers.FP;
@@ -880,12 +988,12 @@ export class EasynVM {
           label: 'saved FP',
           frameId: newFrameId,
         });
-        breakdown.push(`saved old FP=${oldFp} @${savedFpSlot}`);
+        breakdown.push(t('vm.callStepSavedFp', { fp: oldFp, addr: savedFpSlot }));
 
         // 4. Establish new Frame Pointer: FP = SP
         s.registers.FP = s.registers.SP;
         s.changedRegisters.push('FP', 'IP');
-        breakdown.push(`set FP=SP=${s.registers.FP}`);
+        breakdown.push(t('vm.callStepNewFp', { fp: s.registers.FP }));
 
         // 5. Push Call Stack frame record
         s.callStack.push({
@@ -901,8 +1009,12 @@ export class EasynVM {
           locals: [],
         });
 
-        this._recordStackEvent(`call ${targetName}(${evaluatedArgs.map((a) => a.value).join(', ')}): ${breakdown.join(' → ')}`);
-        s.narration = `Called \`${targetName}\`: ${breakdown.join(', ')}, and jumped to Instruction #${targetIp}.`;
+        this._recordStackEvent(`${localizeKeyword('call')} ${targetName}(${evaluatedArgs.map((a) => a.value).join(', ')}): ${breakdown.join(' → ')}`);
+        s.narration = t('vm.callNarration', {
+          name: targetName,
+          steps: breakdown.join(', '),
+          ip: targetIp,
+        });
         return targetIp;
       }
 
@@ -913,11 +1025,11 @@ export class EasynVM {
           const valInfo = this._evalValue(ops[0]);
           const wrapped = wrapToBitWidth(valInfo.value, s.bitWidth, s.signed);
           this._writeAluResult(wrapped.value, valInfo.pointerInfo);
-          retValNote = `Placed return value ${wrapped.value} into LAST_RESULT. `;
+          retValNote = t('vm.returnValNote', { val: wrapped.value });
         }
 
         if (s.callStack.length <= 1) {
-          this._haltProgram(`${retValNote}Returned from top-level \`main\`.`);
+          this._haltProgram(t('vm.returnMain', { retValNote }));
           return undefined;
         }
 
@@ -931,34 +1043,42 @@ export class EasynVM {
           }
           s.registers.SP = closingFrame.fp;
           s.changedRegisters.push('SP');
-          steps.push(`cleared locals (SP→${closingFrame.fp})`);
+          steps.push(t('vm.retStepClearedLocals', { fp: closingFrame.fp }));
         }
 
         // 2. Pop Saved FP
         const savedFpPop = this._popStack();
         s.registers.FP = savedFpPop.value;
         s.changedRegisters.push('FP');
-        steps.push(`restored FP=${s.registers.FP}`);
+        steps.push(t('vm.retStepRestoredFp', { fp: s.registers.FP }));
 
         // 3. Pop Return Address
         const retPop = this._popStack();
         const returnIp = retPop.value === -1 ? null : retPop.value;
         s.changedRegisters.push('IP');
-        steps.push(`popped return addr #${returnIp ?? 'END'}`);
+        steps.push(t('vm.retStepPoppedRet', { ip: returnIp ?? t('vm.endLabel') }));
 
         // 4. Clean up pushed call arguments
         if (closingFrame.argCount > 0) {
           for (let i = 0; i < closingFrame.argCount; i++) {
             this._popStack();
           }
-          steps.push(`cleaned ${closingFrame.argCount} arg(s) (SP→${s.registers.SP})`);
+          steps.push(
+            t('vm.retStepCleanedArgs', { count: closingFrame.argCount, sp: s.registers.SP })
+          );
         }
 
-        this._recordStackEvent(`return from ${closingFrame.name}: ${steps.join(' → ')}`);
-        s.narration = `${retValNote}Returned from \`${closingFrame.name}\`: ${steps.join(', ')}.`;
+        this._recordStackEvent(
+          t('vm.stackEventReturn', { name: closingFrame.name, steps: steps.join(' → ') })
+        );
+        s.narration = t('vm.returnNarration', {
+          retValNote,
+          name: closingFrame.name,
+          steps: steps.join(', '),
+        });
 
         if (returnIp === null) {
-          this._haltProgram(`${s.narration} Program finished!`);
+          this._haltProgram(t('vm.programFinishedSuffix', { narration: s.narration }));
           return undefined;
         }
         return returnIp;
@@ -972,7 +1092,7 @@ export class EasynVM {
         const tagLabel = ops[2] && ops[2].type === 'string' ? ops[2].value : `heap#${s.nextHeapBlockId}`;
 
         if (!Number.isInteger(size) || size <= 0) {
-          throw new Error(`\`allocate\` size must be a positive whole number, got ${sizeInfo.value}.`);
+          throw new Error(t('vm.errAllocateSize', { val: sizeInfo.value }));
         }
 
         const startAddr = this._allocateHeap(size, tagLabel);
@@ -981,7 +1101,13 @@ export class EasynVM {
         s.changedRegisters.push(destReg);
         s.activePointerLinks.push({ from: `reg:${destReg}`, toAddr: startAddr });
 
-        s.narration = `Allocated ${size} cell(s) on the Heap at @${startAddr}–@${startAddr + size - 1} ("${tagLabel}"). Stored pointer @${startAddr} in Slot ${destReg}.`;
+        s.narration = t('vm.allocateNarration', {
+          size,
+          start: startAddr,
+          end: startAddr + size - 1,
+          label: tagLabel,
+          reg: destReg,
+        });
         return undefined;
       }
 
@@ -995,7 +1121,13 @@ export class EasynVM {
           s.registerPointers[ops[0].name] = null;
         }
 
-        s.narration = `Freed Heap Block #${block.id} ("${block.label}", ${block.size} cell(s) at @${block.start}–@${block.start + block.size - 1}). Those cells can now be reused!`;
+        s.narration = t('vm.freeNarration', {
+          id: block.id,
+          label: block.label,
+          size: block.size,
+          start: block.start,
+          end: block.start + block.size - 1,
+        });
         return undefined;
       }
 
@@ -1005,16 +1137,16 @@ export class EasynVM {
         const addNewline = inst.opcode === 'println';
         if (ops.length === 0) {
           this._appendConsole('', true);
-          s.narration = 'Printed a blank line to the Console.';
+          s.narration = t('vm.printBlank');
           return undefined;
         }
         const arg = ops[0];
+        const nl = addNewline ? t('vm.withNewline') : '';
         let text = '';
-        let desc = '';
 
         if (arg.type === 'string') {
           text = arg.value;
-          desc = `Printed text "${arg.value}"`;
+          s.narration = t('vm.printText', { text: arg.value, nl });
         } else if (arg.type === 'memory') {
           const addr = this._evalMemoryAddress(arg);
           const meta = s.cellMeta[addr];
@@ -1023,21 +1155,20 @@ export class EasynVM {
             const { str, touched } = this._readNullTerminatedString(addr);
             s.accessedAddresses.push(...touched);
             text = str;
-            desc = `Read text "${str}" from Memory starting at @${addr}`;
+            s.narration = t('vm.printReadText', { text: str, addr, nl });
           } else {
             const val = s.memory[addr];
             s.accessedAddresses.push(addr);
             text = String(val);
-            desc = `Read number ${val} from Memory cell @${addr}`;
+            s.narration = t('vm.printReadNumber', { val, addr, nl });
           }
         } else {
           const valInfo = this._evalValue(arg);
           text = String(valInfo.value);
-          desc = `Printed value ${valInfo.value}`;
+          s.narration = t('vm.printValue', { val: valInfo.value, nl });
         }
 
         this._appendConsole(text, addNewline);
-        s.narration = `${desc} to the Console${addNewline ? ' (with newline)' : ''}.`;
         return undefined;
       }
 
@@ -1052,14 +1183,14 @@ export class EasynVM {
         const { str, touched } = this._readNullTerminatedString(addr);
         s.accessedAddresses.push(...touched);
         this._appendConsole(str, false);
-        s.narration = `Read null-terminated text "${str}" starting at @${addr} and printed it to the Console.`;
+        s.narration = t('vm.printTextExplicit', { text: str, addr });
         return undefined;
       }
 
       case 'print_number': {
         const valInfo = this._evalValue(ops[0]);
         this._appendConsole(String(valInfo.value), false);
-        s.narration = `Printed number ${valInfo.value} to the Console.`;
+        s.narration = t('vm.printNumberExplicit', { val: valInfo.value });
         return undefined;
       }
 
@@ -1067,7 +1198,10 @@ export class EasynVM {
         const valInfo = this._evalValue(ops[0]);
         const ch = String.fromCharCode(Math.trunc(valInfo.value));
         this._appendConsole(ch, false);
-        s.narration = `Printed ASCII character '${toPrintableChar(valInfo.value) ?? ch}' (code ${valInfo.value}) to the Console.`;
+        s.narration = t('vm.printCharExplicit', {
+          ch: toPrintableChar(valInfo.value) ?? ch,
+          code: valInfo.value,
+        });
         return undefined;
       }
 
@@ -1075,7 +1209,7 @@ export class EasynVM {
         const valInfo = this._evalValue(ops[0]);
         const seconds = Number(valInfo.value);
         if (!Number.isFinite(seconds) || seconds < 0) {
-          throw new Error(`\`sleep\` duration must be 0 or greater, got ${valInfo.value}.`);
+          throw new Error(t('vm.errSleepDuration', { val: valInfo.value }));
         }
         s.status = 'waiting_sleep';
         s.waitingFor = {
@@ -1083,7 +1217,7 @@ export class EasynVM {
           seconds,
           startedAt: Date.now(),
         };
-        s.narration = `Sleeping for ${seconds} second(s)... (External procedure paused the CPU cleanly!)`;
+        s.narration = t('vm.sleepNarration', { secs: seconds });
         return undefined;
       }
 
@@ -1095,34 +1229,39 @@ export class EasynVM {
 
         if (dest.type === 'register') {
           if (dest.name === 'IP') {
-            throw new Error(`Cannot \`${inst.opcode} IP\` — pick a Calculator Slot (A, B, C, D) or memory cell.`);
+            throw new Error(t('vm.errInputIp', { opcode: localizeKeyword(inst.opcode) }));
           }
           targetInfo = {
             targetKind: 'register',
             destReg: dest.name,
-            label: `Slot ${dest.name}`,
+            label: t('vm.slotLabel', { reg: dest.name }),
           };
         } else if (dest.type === 'memory') {
           const addr = this._evalMemoryAddress(dest);
           targetInfo = {
             targetKind: 'memory',
             addr,
-            label: `Memory @${addr}`,
+            label: t('vm.memoryLabel', { addr }),
           };
         } else if (dest.type === 'symbol') {
           const frameVar = this._findFrameVariable(dest.name);
           if (frameVar) {
+            const kindLabel = frameVar.kind === 'local' ? t('vm.kindLocal') : t('vm.kindArgument');
             targetInfo = {
               targetKind: 'memory',
               addr: frameVar.address,
-              label: `${frameVar.kind} '${frameVar.name}' (@${frameVar.address})`,
+              label: `${kindLabel} '${frameVar.name}' (@${frameVar.address})`,
             };
           } else if (this.program.dataSymbols[dest.name]) {
             throw new Error(
-              `\`${dest.name}\` is an address (@${this.program.dataSymbols[dest.name].address}). Wrap it in brackets to store input inside it: \`${inst.opcode} [${dest.name}]\`.`
+              t('vm.errInputBracketHint', {
+                name: dest.name,
+                addr: this.program.dataSymbols[dest.name].address,
+                opcode: localizeKeyword(inst.opcode),
+              })
             );
           } else {
-            throw new Error(`Unknown input destination \`${dest.name}\`.`);
+            throw new Error(t('vm.errInputUnknown', { name: dest.name }));
           }
         }
 
@@ -1132,10 +1271,12 @@ export class EasynVM {
           mode: isChar ? 'char' : 'number',
           ...targetInfo,
           prompt: isChar
-            ? `Type a character for ${targetInfo.label}:`
-            : `Enter a number for ${targetInfo.label}:`,
+            ? t('vm.promptChar', { target: targetInfo.label })
+            : t('vm.promptNumber', { target: targetInfo.label }),
         };
-        s.narration = `Waiting for user to enter a ${isChar ? 'character' : 'number'} in the Console (will be stored in ${targetInfo.label}).`;
+        s.narration = isChar
+          ? t('vm.waitCharNarration', { target: targetInfo.label })
+          : t('vm.waitNumberNarration', { target: targetInfo.label });
         return undefined;
       }
 
@@ -1155,7 +1296,7 @@ export class EasynVM {
         }
 
         if (maxLen <= 1) {
-          throw new Error('`input_text` buffer size must be at least 2 cells (1 char + null terminator).');
+          throw new Error(t('vm.errInputTextSize'));
         }
         s.status = 'waiting_input';
         s.waitingFor = {
@@ -1163,9 +1304,9 @@ export class EasynVM {
           mode: 'text',
           addr,
           maxLen,
-          prompt: `Type text (up to ${maxLen - 1} chars) for Memory @${addr}:`,
+          prompt: t('vm.promptText', { max: maxLen - 1, addr }),
         };
-        s.narration = `Waiting for user to type text in the Console (will be stored at Memory @${addr}).`;
+        s.narration = t('vm.waitTextNarration', { addr });
         return undefined;
       }
 
@@ -1174,31 +1315,31 @@ export class EasynVM {
         const min = Math.trunc(this._evalValue(ops[1]).value);
         const max = Math.trunc(this._evalValue(ops[2]).value);
         if (max < min) {
-          throw new Error(`\`random\` max (${max}) cannot be smaller than min (${min}).`);
+          throw new Error(t('vm.errRandomRange', { max, min }));
         }
         const raw = Math.floor(Math.random() * (max - min + 1)) + min;
         const val = wrapToBitWidth(raw, s.bitWidth, s.signed).value;
         s.registers[destReg] = val;
         s.registerPointers[destReg] = null;
         s.changedRegisters.push(destReg);
-        s.narration = `Generated random number ${val} (between ${min} and ${max}) and placed it in Slot ${destReg}.`;
+        s.narration = t('vm.randomNarration', { val, min, max, reg: destReg });
         return undefined;
       }
 
       case 'clear_screen': {
         s.consoleOutput = [];
-        s.narration = 'Cleared the Console output.';
+        s.narration = t('vm.clearScreenNarration');
         return undefined;
       }
 
       case 'halt':
       case 'stop': {
-        this._haltProgram('Reached `halt` — program stopped cleanly.');
+        this._haltProgram(t('vm.haltNarration'));
         return undefined;
       }
 
       default:
-        throw new Error(`Unsupported instruction: ${inst.opcode}`);
+        throw new Error(t('vm.errUnsupportedInst', { opcode: inst.opcode }));
     }
   }
 
@@ -1230,19 +1371,20 @@ export class EasynVM {
     if (operand.type === 'symbol') {
       const frameVar = this._findFrameVariable(operand.name);
       if (frameVar) {
-        return { address: frameVar.address, label: `${frameVar.kind} ${frameVar.name}` };
+        const kindLabel = frameVar.kind === 'local' ? t('vm.kindLocal') : t('vm.kindArgument');
+        return { address: frameVar.address, label: `${kindLabel} ${frameVar.name}` };
       }
       const dataSym = this.program.dataSymbols[operand.name];
       if (dataSym) {
         return { address: dataSym.address, label: dataSym.name };
       }
-      throw new Error(`Unknown variable or data label \`${operand.name}\`.`);
+      throw new Error(t('vm.errUnknownSymbol', { name: operand.name }));
     }
     if (operand.type === 'memory') {
       const addr = this._evalMemoryAddress(operand);
       return { address: addr, label: operand.raw };
     }
-    throw new Error(`Cannot take the memory address of \`${operand.raw || operand.value}\`.`);
+    throw new Error(t('vm.errCannotAddr', { target: operand.raw || operand.value }));
   }
 
   /**
@@ -1261,11 +1403,9 @@ export class EasynVM {
     addr = Math.trunc(addr);
     if (addr < 0 || addr >= MEMORY_SIZE) {
       const signed8Hint =
-        s.bitWidth === 8 && s.signed && addr < 0
-          ? ' Tip: In 8-bit Signed mode, addresses above 127 wrap negative! Switch to 8-bit Unsigned or 16-bit to address all 256 RAM cells.'
-          : '';
+        s.bitWidth === 8 && s.signed && addr < 0 ? t('vm.signed8Hint') : '';
       throw new Error(
-        `Memory address out of bounds: tried to access @${addr}, but valid RAM is @0 to @${MEMORY_SIZE - 1}!${signed8Hint}`
+        t('vm.errOutOfBounds', { addr, max: MEMORY_SIZE - 1, hint: signed8Hint })
       );
     }
 
@@ -1309,9 +1449,9 @@ export class EasynVM {
       if (dataSym) {
         return { value: dataSym.address };
       }
-      throw new Error(`Unknown memory label \`${atom.name}\`.`);
+      throw new Error(t('vm.errUnknownMemLabel', { name: atom.name }));
     }
-    throw new Error(`Invalid memory address expression inside brackets.`);
+    throw new Error(t('vm.errInvalidMemExpr'));
   }
 
   /**
@@ -1321,14 +1461,18 @@ export class EasynVM {
     const s = this.state;
 
     if (operand.type === 'number') {
-      return { value: operand.value, pointerInfo: null, desc: `took number ${operand.value}` };
+      return {
+        value: operand.value,
+        pointerInfo: null,
+        desc: t('vm.evalNumber', { val: operand.value }),
+      };
     }
 
     if (operand.type === 'char') {
       return {
         value: operand.value,
         pointerInfo: null,
-        desc: `took character '${operand.char}' (ASCII ${operand.value})`,
+        desc: t('vm.evalChar', { ch: operand.char, code: operand.value }),
       };
     }
 
@@ -1341,7 +1485,7 @@ export class EasynVM {
       return {
         value: val,
         pointerInfo: ptr,
-        desc: `read Slot ${operand.name} (${val})`,
+        desc: t('vm.evalSlot', { reg: operand.name, val }),
       };
     }
 
@@ -1353,7 +1497,7 @@ export class EasynVM {
         return {
           value: info.address,
           pointerInfo: { targetAddr: info.address, kind: zone, label: info.label },
-          desc: `took address of ${info.label} (@${info.address})`,
+          desc: t('vm.evalAddrOf', { label: info.label, addr: info.address }),
         };
       }
 
@@ -1363,10 +1507,16 @@ export class EasynVM {
         const val = s.memory[frameVar.address];
         s.accessedAddresses.push(frameVar.address);
         const meta = s.cellMeta[frameVar.address];
+        const kindLabel = frameVar.kind === 'local' ? t('vm.kindLocal') : t('vm.kindArgument');
         return {
           value: val,
           pointerInfo: meta?.pointerInfo || null,
-          desc: `read ${frameVar.kind} \`${frameVar.name}\` from Stack @${frameVar.address} (${val})`,
+          desc: t('vm.evalFrameVar', {
+            kind: kindLabel,
+            name: frameVar.name,
+            addr: frameVar.address,
+            val,
+          }),
         };
       }
 
@@ -1376,13 +1526,11 @@ export class EasynVM {
         return {
           value: dataSym.address,
           pointerInfo: { targetAddr: dataSym.address, kind: 'data', label: dataSym.name },
-          desc: `took the address of \`${dataSym.name}\` (@${dataSym.address} — a pointer!)`,
+          desc: t('vm.evalDataAddr', { name: dataSym.name, addr: dataSym.address }),
         };
       }
 
-      throw new Error(
-        `Unknown name \`${operand.name}\`. Did you declare it with \`number\`, \`text\`, \`array\`, \`local\`, or as a function parameter?`
-      );
+      throw new Error(t('vm.errUnknownName', { name: operand.name }));
     }
 
     if (operand.type === 'memory') {
@@ -1393,11 +1541,11 @@ export class EasynVM {
       return {
         value: val,
         pointerInfo: meta?.pointerInfo || null,
-        desc: `followed address ${operand.raw} → read ${val} from Memory @${addr}`,
+        desc: t('vm.evalMemory', { raw: operand.raw, val, addr }),
       };
     }
 
-    throw new Error(`Cannot evaluate operand of type ${operand.type}.`);
+    throw new Error(t('vm.errEvalType', { type: operand.type }));
   }
 
   /**
@@ -1423,7 +1571,7 @@ export class EasynVM {
 
     if (dest.type === 'register') {
       if (dest.name === 'IP') {
-        throw new Error('Cannot directly `set IP` — use `jump` or `call` to change the Instruction Pointer!');
+        throw new Error(t('vm.errSetIp'));
       }
       const isUserReg = EDITABLE_REGISTERS.includes(dest.name);
       const wrapped = isUserReg
@@ -1440,9 +1588,11 @@ export class EasynVM {
       }
       s.changedRegisters.push(dest.name);
       const wrapNote = wrapped.overflowed
-        ? ` (wrapped from ${wrapped.raw} to fit ${s.bitWidth}-bit)`
+        ? t('vm.wrapBit', { raw: wrapped.raw, bitWidth: s.bitWidth })
         : '';
-      return `stored ${wrapped.value} in ${dest.name === ALU_REGISTER ? 'LAST_RESULT' : `Calculator Slot ${dest.name}`}${wrapNote}`;
+      return dest.name === ALU_REGISTER
+        ? t('vm.writeLastResult', { val: wrapped.value, wrapNote })
+        : t('vm.writeSlot', { val: wrapped.value, reg: dest.name, wrapNote });
     }
 
     if (dest.type === 'symbol') {
@@ -1456,14 +1606,24 @@ export class EasynVM {
             : null;
         }
         s.changedAddresses.push(frameVar.address);
-        return `updated ${frameVar.kind} \`${frameVar.name}\` at Stack @${frameVar.address} to ${wrapped.value}`;
+        const kindLabel = frameVar.kind === 'local' ? t('vm.kindLocal') : t('vm.kindArgument');
+        return t('vm.writeFrameVar', {
+          kind: kindLabel,
+          name: frameVar.name,
+          addr: frameVar.address,
+          val: wrapped.value,
+        });
       }
       if (this.program.dataSymbols[dest.name]) {
         throw new Error(
-          `\`${dest.name}\` is a fixed memory address (@${this.program.dataSymbols[dest.name].address}). To change the value stored INSIDE it, wrap it in brackets: \`set [${dest.name}], ${value}\`!`
+          t('vm.errWriteDataAddr', {
+            name: dest.name,
+            addr: this.program.dataSymbols[dest.name].address,
+            val: value,
+          })
         );
       }
-      throw new Error(`Cannot write to unknown target \`${dest.name}\`.`);
+      throw new Error(t('vm.errWriteUnknown', { name: dest.name }));
     }
 
     if (dest.type === 'memory') {
@@ -1489,12 +1649,17 @@ export class EasynVM {
         s.activePointerLinks.push({ from: `mem:${addr}`, toAddr: wrapped.value });
       }
       const wrapNote = wrapped.overflowed
-        ? ` (wrapped from ${wrapped.raw} to fit ${s.bitWidth}-bit)`
+        ? t('vm.wrapBit', { raw: wrapped.raw, bitWidth: s.bitWidth })
         : '';
-      return `wrote ${wrapped.value} into Memory cell @${addr} (${zone.toUpperCase()})${wrapNote}`;
+      return t('vm.writeMemory', {
+        val: wrapped.value,
+        addr,
+        zone: localizeZone(zone),
+        wrapNote,
+      });
     }
 
-    throw new Error(`Invalid destination \`${dest.raw || dest.value}\`.`);
+    throw new Error(t('vm.errInvalidDest', { dest: dest.raw || dest.value }));
   }
 
   /* ------------------------------------------------------------------------ */
@@ -1505,9 +1670,7 @@ export class EasynVM {
     const s = this.state;
     const nextSp = s.registers.SP - 1;
     if (nextSp < MEMORY_ZONES.STACK.start) {
-      throw new Error(
-        `Stack Overflow! SP tried to go below @${MEMORY_ZONES.STACK.start}. Check for infinite recursion or too many \`push\` calls without \`pop\`.`
-      );
+      throw new Error(t('vm.errStackOverflow', { min: MEMORY_ZONES.STACK.start }));
     }
     s.registers.SP = nextSp;
     s.memory[nextSp] = value;
@@ -1520,7 +1683,7 @@ export class EasynVM {
   _popStack() {
     const s = this.state;
     if (s.registers.SP >= INITIAL_SP) {
-      throw new Error('Stack Underflow! You tried to `pop` or `return`, but the Stack is completely empty.');
+      throw new Error(t('vm.errStackUnderflow'));
     }
     const addr = s.registers.SP;
     const value = s.memory[addr];
@@ -1544,7 +1707,9 @@ export class EasynVM {
   }
 
   _recordStackEvent(text) {
-    this.state.stackEvents.unshift(`Step ${this.state.stepCount}: ${text}`);
+    this.state.stackEvents.unshift(
+      t('vm.stackStepPrefix', { step: this.state.stepCount, text })
+    );
     if (this.state.stackEvents.length > 14) {
       this.state.stackEvents.pop();
     }
@@ -1606,7 +1771,11 @@ export class EasynVM {
     }
 
     throw new Error(
-      `Out of Heap memory! Could not find ${size} contiguous free cell(s) in Heap (@${MEMORY_ZONES.HEAP.start}–@${MEMORY_ZONES.HEAP.end}). Remember to \`free\` blocks you no longer need.`
+      t('vm.errHeapOom', {
+        size,
+        start: MEMORY_ZONES.HEAP.start,
+        end: MEMORY_ZONES.HEAP.end,
+      })
     );
   }
 
@@ -1614,13 +1783,16 @@ export class EasynVM {
     const s = this.state;
     const block = s.heapBlocks.find((b) => b.start === addr);
     if (!block) {
-      throw new Error(
-        `Invalid \`free @${addr}\`: Address @${addr} is not the start of an allocated Heap block.`
-      );
+      throw new Error(t('vm.errFreeInvalid', { addr }));
     }
     if (!block.allocated) {
       throw new Error(
-        `Double-Free Bug! Heap Block #${block.id} at @${addr} ("${block.label}") was already freed at Step ${block.freedAtStep}.`
+        t('vm.errDoubleFree', {
+          id: block.id,
+          addr,
+          label: block.label,
+          step: block.freedAtStep,
+        })
       );
     }
 
@@ -1680,13 +1852,13 @@ export class EasynVM {
     if (meta && meta.kind === 'text') return true;
     if (meta && (meta.kind === 'number' || meta.kind === 'array')) return false;
     // Heuristic for dynamically built strings in buffers/heap:
-    // At least 2 printable ASCII characters followed eventually by 0
+    // At least 2 printable UNICODE characters followed eventually by 0
     const mem = this.state.memory;
     let printableCount = 0;
     for (let i = 0; i < 64 && addr + i < MEMORY_SIZE; i++) {
       const v = mem[addr + i];
       if (v === 0) return printableCount >= 2;
-      if (v >= 32 && v <= 126 || v === 10 || v === 9) {
+      if ((v >= 32 && v <= 126) || (v >= 160 && v <= 0xffff) || v === 10 || v === 9) {
         printableCount++;
       } else {
         return false;
@@ -1697,7 +1869,7 @@ export class EasynVM {
 
   _readNullTerminatedString(startAddr) {
     if (startAddr < 0 || startAddr >= MEMORY_SIZE) {
-      throw new Error(`Cannot read text from invalid address @${startAddr}.`);
+      throw new Error(t('vm.errReadTextAddr', { addr: startAddr }));
     }
     let out = '';
     const touched = [];
@@ -1735,10 +1907,12 @@ export class EasynVM {
     // Educational Memory Leak Check on Halt!
     const leaks = s.heapBlocks.filter((b) => b.allocated);
     if (leaks.length > 0) {
-      const summary = leaks.map((b) => `"${b.label}" (@${b.start}, ${b.size} cells)`).join(', ');
+      const summary = leaks
+        .map((b) => t('vm.leakItem', { label: b.label, start: b.start, size: b.size }))
+        .join(', ');
       s.consoleOutput.push({
         type: 'warning',
-        text: `Memory Leak Tip: ${leaks.length} Heap block(s) were never freed: ${summary}. Remember to use \`free\` when done!`,
+        text: t('vm.memoryLeakTip', { count: leaks.length, summary }),
         step: s.stepCount,
       });
     }

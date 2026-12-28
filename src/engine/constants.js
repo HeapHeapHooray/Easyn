@@ -85,7 +85,7 @@ export function getMemoryZone(addr) {
 }
 
 /**
- * Format a numeric cell value as a printable ASCII character if applicable.
+ * Format a numeric cell value as a printable UNICODE character if applicable.
  * @param {number} val
  * @returns {string | null}
  */

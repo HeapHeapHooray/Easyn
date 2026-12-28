@@ -6,6 +6,7 @@
  */
 
 import { t } from '../i18n/index.js';
+import { resolveKeyword, resolveRegister } from '../i18n/lang/index.js';
 
 const IO_WORDS = new Set([
   'print', 'println', 'print_text', 'print_number', 'print_char',
@@ -37,10 +38,11 @@ function escapeHtml(str) {
 
 /**
  * Highlight a single line of Easyn source code into HTML spans.
+ * Zero-lookbehind Unicode tokenizer so all 6 languages highlight reliably in every browser.
  * @param {string} line
  * @returns {string}
  */
-function highlightLine(line) {
+export function highlightLine(line) {
   // Split off comment while respecting strings
   let commentIdx = -1;
   let inDouble = false;
@@ -59,8 +61,8 @@ function highlightLine(line) {
   const codePart = commentIdx === -1 ? line : line.slice(0, commentIdx);
   const commentPart = commentIdx === -1 ? '' : line.slice(commentIdx);
 
-  // Tokenize codePart cleanly
-  const tokenRegex = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\[[^\]]*\]|&[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*:|\b-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b|\b[A-Za-z_][A-Za-z0-9_]*\b/g;
+  // Identifiers come BEFORE numbers so `arg1`/`my_n2` never split — no lookbehind needed!
+  const tokenRegex = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\[[^\]]*\]|&[\p{L}_][\p{L}\p{M}\p{N}_]*|[\p{L}_][\p{L}\p{M}\p{N}_]*:|[\p{L}_][\p{L}\p{M}\p{N}_]*|-?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)/gu;
 
   let result = '';
   let lastIndex = 0;
@@ -69,7 +71,6 @@ function highlightLine(line) {
   while ((match = tokenRegex.exec(codePart)) !== null) {
     result += escapeHtml(codePart.slice(lastIndex, match.index));
     const tok = match[0];
-    const lower = tok.toLowerCase();
 
     if (tok.startsWith('"') || tok.startsWith("'")) {
       result += `<span class="tok-string">${escapeHtml(tok)}</span>`;
@@ -79,18 +80,23 @@ function highlightLine(line) {
       result += `<span class="tok-label">${escapeHtml(tok)}</span>`;
     } else if (/^-?(?:0x[0-9a-fA-F]+|\d)/.test(tok)) {
       result += `<span class="tok-number">${escapeHtml(tok)}</span>`;
-    } else if (REGS.has(tok.toUpperCase())) {
-      result += `<span class="tok-reg">${escapeHtml(tok)}</span>`;
-    } else if (IO_WORDS.has(lower)) {
-      result += `<span class="tok-io">${escapeHtml(tok)}</span>`;
-    } else if (HEAP_WORDS.has(lower)) {
-      result += `<span class="tok-heap">${escapeHtml(tok)}</span>`;
-    } else if (FN_WORDS.has(lower)) {
-      result += `<span class="tok-fn">${escapeHtml(tok)}</span>`;
-    } else if (DATA_WORDS.has(lower) || FLOW_MATH_WORDS.has(lower)) {
-      result += `<span class="tok-keyword">${escapeHtml(tok)}</span>`;
     } else {
-      result += escapeHtml(tok);
+      const resolvedReg = resolveRegister(tok);
+      const resolvedKw = resolveKeyword(tok);
+      if (resolvedReg && REGS.has(resolvedReg)) {
+        const docAttr = resolvedReg === 'LAST_RESULT' ? ' data-doc-key="LAST_RESULT"' : '';
+        result += `<span class="tok-reg"${docAttr}>${escapeHtml(tok)}</span>`;
+      } else if (resolvedKw && IO_WORDS.has(resolvedKw)) {
+        result += `<span class="tok-io" data-doc-key="${resolvedKw}">${escapeHtml(tok)}</span>`;
+      } else if (resolvedKw && HEAP_WORDS.has(resolvedKw)) {
+        result += `<span class="tok-heap" data-doc-key="${resolvedKw}">${escapeHtml(tok)}</span>`;
+      } else if (resolvedKw && FN_WORDS.has(resolvedKw)) {
+        result += `<span class="tok-fn" data-doc-key="${resolvedKw}">${escapeHtml(tok)}</span>`;
+      } else if (resolvedKw && (DATA_WORDS.has(resolvedKw) || FLOW_MATH_WORDS.has(resolvedKw))) {
+        result += `<span class="tok-keyword" data-doc-key="${resolvedKw}">${escapeHtml(tok)}</span>`;
+      } else {
+        result += escapeHtml(tok);
+      }
     }
 
     lastIndex = tokenRegex.lastIndex;
@@ -103,9 +109,26 @@ function highlightLine(line) {
   return result || '&nbsp;';
 }
 
+/**
+ * Highlight a multi-line Easyn source snippet into HTML (used by Guide previews too).
+ * @param {string} code
+ * @returns {string}
+ */
+export function highlightEasynCode(code) {
+  return String(code ?? '')
+    .split('\n')
+    .map((line) => highlightLine(line))
+    .join('\n');
+}
+
 export class CodeEditorView {
   /**
-   * @param {{ onChange: (code: string) => void, onToggleBreakpoint: (line: number) => void }} callbacks
+   * @param {{
+   *   onChange: (code: string) => void,
+   *   onToggleBreakpoint: (line: number) => void,
+   *   getKeywordDoc?: (canonicalKey: string) => { groupTitle: string, syntax: string, localizedSyntax: string, desc: string, exampleHtml: string, hasUsage: boolean } | null,
+   *   onOpenGuideItem?: (syntax: string) => void,
+   * }} callbacks
    */
   constructor(callbacks) {
     this.callbacks = callbacks;
@@ -121,25 +144,191 @@ export class CodeEditorView {
     /** @type {Set<number>} */
     this.errorLines = new Set();
 
+    // Floating Guide Hover Card for keywords in code
+    this.hoverCardEl = null;
+    this.hoverShowTimer = null;
+    this.hoverHideTimer = null;
+    this.hoveredSpan = null;
+    this.activeHoverKey = null;
+    this.activeHoverSyntax = null;
+    this.isPointerInHoverCard = false;
+
+    this._createHoverCard();
     this._bindEvents();
+  }
+
+  _createHoverCard() {
+    if (typeof document === 'undefined') return;
+    const card = document.createElement('div');
+    card.id = 'keyword-hover-card';
+    card.className = 'keyword-hover-card hidden';
+    card.setAttribute('role', 'tooltip');
+    card.addEventListener('mouseenter', () => {
+      this.isPointerInHoverCard = true;
+      clearTimeout(this.hoverHideTimer);
+    });
+    card.addEventListener('mouseleave', () => {
+      this.isPointerInHoverCard = false;
+      this._scheduleHideHover();
+    });
+    card.addEventListener('click', (e) => {
+      const btn = e.target.closest('.khc-open-guide');
+      if (btn && this.activeHoverSyntax && this.callbacks.onOpenGuideItem) {
+        const syn = this.activeHoverSyntax;
+        this._hideHoverCard();
+        this.callbacks.onOpenGuideItem(syn);
+      }
+    });
+    document.body.appendChild(card);
+    this.hoverCardEl = card;
+  }
+
+  _findDocSpanAtPoint(clientX, clientY) {
+    const rect = this.textarea.getBoundingClientRect();
+    const style = window.getComputedStyle(this.textarea);
+    const padTop = parseFloat(style.paddingTop) || 10;
+    const lineHeight = parseFloat(style.lineHeight) || 21;
+    const relY = clientY - rect.top + this.textarea.scrollTop - padTop;
+    if (relY < 0) return null;
+
+    const lineIdx = Math.floor(relY / lineHeight);
+    const lineEl = this.highlightEl.children[lineIdx];
+    if (!lineEl) return null;
+
+    const spans = lineEl.querySelectorAll('[data-doc-key]');
+    for (const span of spans) {
+      const r = span.getBoundingClientRect();
+      if (clientX >= r.left - 2 && clientX <= r.right + 2 && clientY >= r.top - 1 && clientY <= r.bottom + 1) {
+        return span;
+      }
+    }
+    return null;
+  }
+
+  _showHoverForSpan(span) {
+    if (!this.hoverCardEl || !this.callbacks.getKeywordDoc) return;
+    const key = span.dataset.docKey;
+    const entry = this.callbacks.getKeywordDoc(key);
+    if (!entry) return;
+
+    if (this.hoveredSpan && this.hoveredSpan !== span) {
+      this.hoveredSpan.classList.remove('tok-hover-active');
+    }
+    this.hoveredSpan = span;
+    span.classList.add('tok-hover-active');
+    this.activeHoverKey = key;
+    this.activeHoverSyntax = entry.syntax;
+
+    const actionHtml = entry.hasUsage
+      ? `<button type="button" class="btn btn-accent btn-xs khc-open-guide">${escapeHtml(t('guide.seeExample'))}</button>`
+      : '';
+
+    this.hoverCardEl.innerHTML = `
+      <div class="khc-group">${escapeHtml(entry.groupTitle)}</div>
+      <div class="khc-syntax mono">${escapeHtml(entry.localizedSyntax)}</div>
+      <div class="khc-desc">${escapeHtml(entry.desc)}</div>
+      <pre class="khc-example mono">${entry.exampleHtml}</pre>
+      ${actionHtml ? `<div class="khc-actions">${actionHtml}</div>` : ''}
+    `;
+
+    this.hoverCardEl.classList.remove('hidden');
+
+    // Position cleanly above the hovered keyword (or below if near the top edge)
+    const tokenRect = span.getBoundingClientRect();
+    const cardRect = this.hoverCardEl.getBoundingClientRect();
+    const margin = 10;
+    const gap = 8;
+
+    let top = tokenRect.top - cardRect.height - gap;
+    if (top < margin) {
+      top = tokenRect.bottom + gap;
+    }
+    if (top + cardRect.height > window.innerHeight - margin) {
+      top = Math.max(margin, window.innerHeight - cardRect.height - margin);
+    }
+
+    let left = tokenRect.left;
+    if (left + cardRect.width > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - cardRect.width - margin);
+    }
+    if (left < margin) left = margin;
+
+    this.hoverCardEl.style.top = `${Math.round(top)}px`;
+    this.hoverCardEl.style.left = `${Math.round(left)}px`;
+  }
+
+  _scheduleHideHover() {
+    clearTimeout(this.hoverShowTimer);
+    clearTimeout(this.hoverHideTimer);
+    this.hoverHideTimer = setTimeout(() => {
+      if (!this.isPointerInHoverCard) {
+        this._hideHoverCard();
+      }
+    }, 180);
+  }
+
+  _hideHoverCard() {
+    clearTimeout(this.hoverShowTimer);
+    clearTimeout(this.hoverHideTimer);
+    if (this.hoveredSpan) {
+      this.hoveredSpan.classList.remove('tok-hover-active');
+      this.hoveredSpan = null;
+    }
+    this.activeHoverKey = null;
+    this.activeHoverSyntax = null;
+    if (this.hoverCardEl) {
+      this.hoverCardEl.classList.add('hidden');
+    }
   }
 
   _bindEvents() {
     this.textarea.addEventListener('input', () => {
+      this._hideHoverCard();
       this.render();
       this.callbacks.onChange(this.textarea.value);
     });
 
     this.textarea.addEventListener('scroll', () => {
+      this._hideHoverCard();
       this.highlightEl.scrollTop = this.textarea.scrollTop;
       this.highlightEl.scrollLeft = this.textarea.scrollLeft;
       this.gutterEl.scrollTop = this.textarea.scrollTop;
     });
 
+    this.textarea.addEventListener('mousemove', (e) => {
+      if (!this.callbacks.getKeywordDoc) return;
+      const span = this._findDocSpanAtPoint(e.clientX, e.clientY);
+      if (!span) {
+        if (this.activeHoverKey) this._scheduleHideHover();
+        else clearTimeout(this.hoverShowTimer);
+        return;
+      }
+
+      clearTimeout(this.hoverHideTimer);
+      if (span === this.hoveredSpan && !this.hoverCardEl?.classList.contains('hidden')) {
+        return;
+      }
+
+      // If card is already open on another keyword, switch immediately; otherwise brief 150ms hover delay
+      const delay = this.hoverCardEl && !this.hoverCardEl.classList.contains('hidden') ? 40 : 150;
+      clearTimeout(this.hoverShowTimer);
+      this.hoverShowTimer = setTimeout(() => {
+        this._showHoverForSpan(span);
+      }, delay);
+    });
+
+    this.textarea.addEventListener('mouseleave', () => {
+      this._scheduleHideHover();
+    });
+
     // Insert 4 spaces on Tab key for comfortable assembly formatting
     this.textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this._hideHoverCard();
+      }
       if (e.key === 'Tab') {
         e.preventDefault();
+        this._hideHoverCard();
         const start = this.textarea.selectionStart;
         const end = this.textarea.selectionEnd;
         const val = this.textarea.value;

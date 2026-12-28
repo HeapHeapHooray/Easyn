@@ -52,26 +52,56 @@ export class MemoryView {
     this.formatSelect = document.getElementById('memory-format');
     this.arrowsToggle = document.getElementById('toggle-pointer-arrows');
     this.filterContainer = document.getElementById('memory-filters');
+    this.filterInfoEl = document.getElementById('memory-filter-info');
+    this.zoneLegendEl = document.querySelector('.zone-legend');
 
     this.filter = 'active'; // active | all | data | heap | stack
-    this.format = 'dec'; // dec | hex | ascii
+    this.format = 'dec'; // dec | hex | unicode
     this.editingAddr = null;
     this.hoveredPointer = null; // { sourceId, targetAddr, label }
     this.lastState = null;
 
     this._bindEvents();
+    this._renderFilterInfo();
+  }
+
+  _selectFilter(nextFilter) {
+    this.filter = nextFilter;
+    this.filterContainer.querySelectorAll('.filter-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.filter === nextFilter);
+    });
+    this._renderFilterInfo();
+    if (this.lastState) this.render(this.lastState);
+  }
+
+  _renderFilterInfo() {
+    if (!this.filterInfoEl) return;
+    const keyMap = {
+      active: { title: 'memory.info.active.title', desc: 'memory.info.active.desc', cls: 'zone-active' },
+      all: { title: 'memory.info.all.title', desc: 'memory.info.all.desc', cls: 'zone-all' },
+      data: { title: 'memory.info.data.title', desc: 'memory.info.data.desc', cls: 'zone-data' },
+      heap: { title: 'memory.info.heap.title', desc: 'memory.info.heap.desc', cls: 'zone-heap' },
+      stack: { title: 'memory.info.stack.title', desc: 'memory.info.stack.desc', cls: 'zone-stack' },
+    };
+    const info = keyMap[this.filter] || keyMap.active;
+    this.filterInfoEl.className = `memory-filter-info ${info.cls}`;
+    this.filterInfoEl.innerHTML = `<strong>${escapeHtml(t(info.title))}</strong> — ${escapeHtml(t(info.desc))}`;
   }
 
   _bindEvents() {
     this.filterContainer.addEventListener('click', (e) => {
       const btn = e.target.closest('.filter-btn');
       if (!btn) return;
-      this.filter = btn.dataset.filter;
-      this.filterContainer.querySelectorAll('.filter-btn').forEach((b) => {
-        b.classList.toggle('active', b === btn);
-      });
-      if (this.lastState) this.render(this.lastState);
+      this._selectFilter(btn.dataset.filter);
     });
+
+    if (this.zoneLegendEl) {
+      this.zoneLegendEl.addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-zone-jump]');
+        if (!pill) return;
+        this._selectFilter(pill.dataset.zoneJump);
+      });
+    }
 
     this.formatSelect.addEventListener('change', () => {
       this.format = this.formatSelect.value;
@@ -131,11 +161,7 @@ export class MemoryView {
     if (!document.getElementById(`mem-cell-${addr}`)) {
       const zone = getMemoryZone(addr);
       if (zone) {
-        this.filter = zone;
-        this.filterContainer.querySelectorAll('.filter-btn').forEach((b) => {
-          b.classList.toggle('active', b.dataset.filter === zone);
-        });
-        if (this.lastState) this.render(this.lastState);
+        this._selectFilter(zone);
       }
     }
     this.setPointerHover({ sourceId, targetAddr: addr, label }, true);
@@ -144,6 +170,7 @@ export class MemoryView {
   render(state) {
     if (!state) return;
     this.lastState = state;
+    this._renderFilterInfo();
 
     // 1. Zone usage stats
     let dataUsed = 0;
@@ -218,13 +245,32 @@ export class MemoryView {
         const start = Number(row.dataset.start);
         const label = row.dataset.label;
         row.addEventListener('click', () => {
-          this.revealAddress(start, row.id, `Heap block "${label}" starts at @${start}`);
+          this.revealAddress(
+            start,
+            row.id,
+            t('memory.heapBlockTrace', { label, addr: start })
+          );
         });
       });
     }
 
     // 4. Redraw SVG Pointer Arrows after layout settles
     requestAnimationFrame(() => this.drawPointerOverlay());
+  }
+
+  _localizeCellLabel(meta, zone, addr) {
+    if (!meta) return t(`memory.cellZone.${zone}`);
+    if (meta.kind === 'return-address') return t('memory.meta.returnAddr');
+    if (meta.kind === 'saved-frame') return t('memory.meta.savedFp');
+    if (meta.kind === 'local' && meta.varName) return t('memory.meta.local', { name: meta.varName });
+    if (meta.kind === 'argument' && meta.varName) return t('memory.meta.arg', { name: meta.varName });
+    if (meta.kind === 'value' && meta.label === 'pushed') return t('memory.meta.pushed');
+    if (meta.kind === 'manual' && meta.label === 'edited') return t('memory.meta.edited');
+    if (meta.isTerminator && meta.baseLabel) return `${meta.baseLabel}[${t('memory.meta.end')}]`;
+    if (meta.kind === 'value' && meta.label === `${zone}@${addr}`) {
+      return `${t(`memory.cellZone.${zone}`)}@${addr}`;
+    }
+    return meta.label || t(`memory.cellZone.${zone}`);
   }
 
   _renderCell(addr, state) {
@@ -248,7 +294,7 @@ export class MemoryView {
     } else if (this.format === 'bin') {
       mainVal = toBinaryWidth(val, Math.min(state.bitWidth, 16));
       secondary = String(val);
-    } else if (this.format === 'ascii') {
+    } else if (this.format === 'unicode') {
       mainVal = ch ? `'${ch}'` : String(val);
       secondary = String(val);
     } else {
@@ -260,9 +306,9 @@ export class MemoryView {
     if (isSp) markers.push('<span class="marker-badge marker-sp" title="Stack Pointer (SP)">SP</span>');
     if (isFp) markers.push('<span class="marker-badge marker-fp" title="Frame Pointer (FP)">FP</span>');
 
-    const labelText = meta?.label || zone;
+    const labelText = this._localizeCellLabel(meta, zone, addr);
     const ptrBadge = ptrInfo
-      ? `<span class="ptr-chip" style="font-size:9px;padding:0 4px;" title="Holds pointer to @${ptrInfo.targetAddr}">&#8599;@${ptrInfo.targetAddr}</span>`
+      ? `<span class="ptr-chip" style="font-size:9px;padding:0 4px;" title="${escapeHtml(t('memory.ptrBadgeTitle', { addr: ptrInfo.targetAddr }))}">&#8599;@${ptrInfo.targetAddr}</span>`
       : '';
 
     const valHtml =
@@ -281,8 +327,9 @@ export class MemoryView {
       .filter(Boolean)
       .join(' ');
 
+    const cellTitle = t('memory.cellTitle', { addr, zone: t(`vm.zone.${zone}`) });
     return `
-      <div class="${classes}" id="mem-cell-${addr}" data-addr="${addr}" ${ptrInfo ? `data-ptr-target="${ptrInfo.targetAddr}"` : ''} title="Address @${addr} (${zone}) — Click to edit value">
+      <div class="${classes}" id="mem-cell-${addr}" data-addr="${addr}" ${ptrInfo ? `data-ptr-target="${ptrInfo.targetAddr}"` : ''} title="${escapeHtml(cellTitle)}">
         <div class="mem-cell-top">
           <span>@${addr}</span>
           <span class="mem-markers">${markers.join('')}${ptrBadge}</span>
@@ -314,7 +361,7 @@ export class MemoryView {
           this.callbacks.onPointerHover({
             sourceId: `mem-cell-${addr}`,
             targetAddr: ptrTarget,
-            label: `Memory cell @${addr} stores pointer @${ptrTarget}`,
+            label: t('memory.cellPtrTrace', { addr, target: ptrTarget }),
           });
         });
         cell.addEventListener('mouseleave', () => {

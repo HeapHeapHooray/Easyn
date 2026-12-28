@@ -18,8 +18,9 @@ import { RegistersView } from './registersView.js';
 import { StackView } from './stackView.js';
 import { MemoryView } from './memoryView.js';
 import { ConsoleView } from './consoleView.js';
-import { ReferenceModal } from './referenceModal.js';
+import { ReferenceModal, getGuideEntryForKeyword } from './referenceModal.js';
 import { BitsView } from './bitsView.js';
+import { WelcomeAndTour } from './tour.js';
 import {
   LANGUAGES,
   applyDomTranslations,
@@ -139,6 +140,8 @@ class EasynApp {
         this._scheduleCompile();
       },
       onToggleBreakpoint: () => {},
+      getKeywordDoc: (key) => getGuideEntryForKeyword(key),
+      onOpenGuideItem: (syntax) => this.referenceModal.openToItem(syntax),
     });
 
     this.memoryView = new MemoryView({
@@ -191,6 +194,13 @@ class EasynApp {
       },
     });
 
+    this.welcomeTour = new WelcomeAndTour({
+      getPanels: () => this.panels,
+      setPanels: (nextPanels) => this.setPanelPreset(nextPanels),
+      setMobileTab: (tab) => this.setMobileTab(tab),
+      isMobile: () => this._isMobileViewport(),
+    });
+
     this._initLanguageSelector();
     this._populateLessons();
     this._bindControls();
@@ -201,8 +211,9 @@ class EasynApp {
     this.bitsView.refreshLocale();
     this.applyPanelVisibility();
 
-    // Load Lesson 1 on startup (calm Essential view!)
+    // Load Lesson 1 on startup (calm Essential view!) and always show Welcome page
     this.loadLesson(CURRICULUM[0].id);
+    this.welcomeTour.showWelcome();
   }
 
   /* ------------------------------------------------------------------------ */
@@ -223,6 +234,8 @@ class EasynApp {
     });
 
     onLangChange(() => {
+      if (this.langSelect) this.langSelect.value = getLang();
+      this.welcomeTour?.syncLanguage();
       this._populateLessons();
       if (this.currentLesson) {
         this.lessonSelect.value = this.currentLesson.id;
@@ -240,7 +253,10 @@ class EasynApp {
           this.editor.textarea.value = translated;
           this.editor.render();
         }
+      } else if (this.vm.state && this.vm.state.stepCount === 0) {
+        this.compileAndReset();
       }
+      this.editor.render();
       this.bitsView.refreshLocale();
       this.referenceModal.render(this.referenceModal.searchEl.value);
       this.applyPanelVisibility();
@@ -703,7 +719,7 @@ class EasynApp {
         this.vm.state.lastInstructionLine !== nextInst.line
       ) {
         this.pause();
-        this.vm.state.narration = `Paused at Breakpoint on line ${nextInst.line}. Press Step or Run to continue.`;
+        this.vm.state.narration = t('vm.pausedBreakpoint', { line: nextInst.line });
         this.renderAll();
         return;
       }

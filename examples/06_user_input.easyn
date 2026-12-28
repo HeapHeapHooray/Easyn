@@ -11,7 +11,7 @@ println "How old are you?"
 input [age]                    # Stores typed number directly into RAM cell [age]!
 
 println "Pick your favorite letter:"
-input_char A                   # Stores the letter's ASCII byte into Slot A!
+input_char A                   # Stores the letter's UNICODE code into Slot A!
 
 print "Hello, "
 print [name]
@@ -20,7 +20,7 @@ add [age], 1
 print LAST_RESULT
 print ", and your favorite letter is '"
 print_char A
-print "' (ASCII byte "
+print "' (UNICODE code "
 print A
 println ")!"
 halt

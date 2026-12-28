@@ -9,7 +9,9 @@ import {
   getLocalizedGuideItem,
   t,
   translateCodeComments,
+  translateGuideSyntax,
 } from '../i18n/index.js';
+import { highlightEasynCode } from './editor.js';
 
 const REFERENCE_GROUPS = [
   {
@@ -23,16 +25,16 @@ const REFERENCE_GROUPS = [
       },
       {
         syntax: '1 Byte = 8 Bits (0 to 255)',
-        desc: 'Eight switches with place values 128, 64, 32, 16, 8, 4, 2, 1. Holds 256 values (0–255), enough for any ASCII character or any Easyn RAM address!',
+        desc: 'Eight switches with place values 128, 64, 32, 16, 8, 4, 2, 1. Holds 256 values (0–255), enough for a UNICODE character (0–255) or any Easyn RAM address!',
         example: "set A, 65      # 01000001 = 64+1 = 'A'\nprint_char A",
         usage: {
-          notes: 'Stores byte 65 (binary 01000001) in Slot A, prints it as both a number and the ASCII letter \'A\', then doubles 1 through 8 so you can watch the bit shift in the Bits & Bytes Lab.',
+          notes: 'Stores byte 65 (binary 01000001) in Slot A, prints it as both a number and the UNICODE letter \'A\', then doubles 1 through 8 so you can watch the bit shift in the Bits & Bytes Lab.',
           panels: ['bitsLab'],
           code: `# 1 Byte = 8 Bits (0 to 255)
 set A, 65              # 01000001 = 64 + 1 = 'A'
 print "Byte value: "
 println A
-print "As ASCII letter: "
+print "As UNICODE letter: "
 print_char A
 println
 
@@ -96,12 +98,12 @@ halt`,
       },
       {
         syntax: 'text name = "Hello!"',
-        desc: 'Store null-terminated ASCII characters starting at address `name`.',
+        desc: 'Store null-terminated UNICODE characters starting at address `name`.',
         example: 'text msg = "Hello, Easyn!"',
         usage: {
-          notes: 'Stores each letter of "Hello, Easyn!" as consecutive ASCII bytes ending with 0 (null terminator) in Static Data, then prints the text from memory.',
+          notes: 'Stores each letter of "Hello, Easyn!" as consecutive UNICODE codes ending with 0 (null terminator) in Static Data, then prints the text from memory.',
           panels: ['memory'],
-          code: `# Static text is stored as ASCII bytes ending with 0
+          code: `# Static text is stored as UNICODE codes ending with 0
 text greeting = "Hello, Easyn!"
 
 println [greeting]
@@ -637,12 +639,12 @@ halt`,
       },
       {
         syntax: 'print_text / print_number / print_char',
-        desc: 'Explicitly print a null-terminated string, number, or single ASCII character.',
+        desc: 'Explicitly print a null-terminated string, number, or single UNICODE character.',
         example: 'print_char 65',
         usage: {
-          notes: 'Shows the difference between printing 65 as a number (`print_number`) vs as an ASCII letter (`print_char`), plus explicit `print_text`.',
+          notes: 'Shows the difference between printing 65 as a number (`print_number`) vs as a UNICODE letter (`print_char`), plus explicit `print_text`.',
           code: `# Explicit print procedures
-text word = "ASCII"
+text word = "UNICODE"
 
 print_text [word]
 print " code "
@@ -670,7 +672,7 @@ halt`,
       },
       {
         syntax: 'input dest / input_char dest',
-        desc: 'Ask the user for a number (`input`) or single character ASCII byte (`input_char`) into a register (`A`), memory cell (`[score]`), or local.',
+        desc: 'Ask the user for a number (`input`) or single character UNICODE code (`input_char`) into a register (`A`), memory cell (`[score]`), or local.',
         example: 'input A\ninput_char B',
         usage: {
           notes: 'Prompts you in the Console for a number and a character, doubles your number via the ALU, and prints both!',
@@ -686,7 +688,7 @@ println "Now type any single letter:"
 input_char B
 print "You typed '"
 print_char B
-print "' (ASCII byte "
+print "' (UNICODE code "
 print B
 println ")"
 halt`,
@@ -749,6 +751,97 @@ halt`,
   },
 ];
 
+const KEYWORD_TO_GUIDE_SYNTAX = Object.freeze({
+  number: 'number name = 42',
+  text: 'text name = "Hello!"',
+  array: 'array name = [10, 20, 30]',
+  reserve: 'reserve name, count',
+  set: 'set dest, value',
+  copy: 'set dest, value',
+  address: 'address reg, label',
+  read: 'read reg, [addr]',
+  write: 'write [addr], value',
+  swap: 'swap reg1, reg2',
+  LAST_RESULT: 'LAST_RESULT',
+  add: 'add left, right',
+  subtract: 'subtract left, right',
+  multiply: 'multiply / divide / modulo',
+  divide: 'multiply / divide / modulo',
+  modulo: 'multiply / divide / modulo',
+  increment: 'increment / decrement / negate',
+  decrement: 'increment / decrement / negate',
+  negate: 'increment / decrement / negate',
+  compare: 'compare left, right',
+  jump: 'jump label',
+  jump_if_equal: 'jump_if_equal / jump_if_not_equal',
+  jump_if_not_equal: 'jump_if_equal / jump_if_not_equal',
+  jump_if_zero: 'jump_if_equal / jump_if_not_equal',
+  jump_if_not_zero: 'jump_if_equal / jump_if_not_equal',
+  jump_if_greater: 'jump_if_greater / jump_if_less',
+  jump_if_greater_or_equal: 'jump_if_greater / jump_if_less',
+  jump_if_less: 'jump_if_greater / jump_if_less',
+  jump_if_less_or_equal: 'jump_if_greater / jump_if_less',
+  function: 'function name(p1, p2): ... end',
+  end: 'function name(p1, p2): ... end',
+  end_function: 'function name(p1, p2): ... end',
+  call: 'call name(arg1, arg2)',
+  local: 'local var_name, initial_val',
+  return: 'return [value]',
+  push: 'push val / pop reg',
+  pop: 'push val / pop reg',
+  allocate: 'allocate reg, size, "label"',
+  free: 'free ptr_reg',
+  print: 'print / println arg',
+  println: 'print / println arg',
+  print_text: 'print_text / print_number / print_char',
+  print_number: 'print_text / print_number / print_char',
+  print_char: 'print_text / print_number / print_char',
+  sleep: 'sleep seconds',
+  input: 'input dest / input_char dest',
+  input_char: 'input dest / input_char dest',
+  input_text: 'input_text [addr] [, max_len]',
+  random: 'random reg, min, max',
+  clear_screen: 'clear_screen / halt',
+  halt: 'clear_screen / halt',
+  stop: 'clear_screen / halt',
+});
+
+/**
+ * Look up the localized Guide section & item for any canonical Easyn keyword or `LAST_RESULT`.
+ * @param {string} canonicalKey
+ * @returns {{ groupTitle: string, syntax: string, localizedSyntax: string, desc: string, exampleHtml: string, hasUsage: boolean } | null}
+ */
+export function getGuideEntryForKeyword(canonicalKey) {
+  const targetSyntax = KEYWORD_TO_GUIDE_SYNTAX[canonicalKey];
+  if (!targetSyntax) return null;
+
+  for (let groupIdx = 0; groupIdx < REFERENCE_GROUPS.length; groupIdx++) {
+    const group = REFERENCE_GROUPS[groupIdx];
+    const item = group.items.find((it) => it.syntax === targetSyntax);
+    if (item) {
+      const loc = getLocalizedGuideItem(item.syntax, {
+        desc: item.desc,
+        notes: item.usage?.notes,
+      });
+      const localizedSyntax =
+        loc.syntax || translateGuideSyntax(item.syntax, item.isCode !== false);
+      const locExample =
+        loc.example ||
+        (item.isCode !== false ? translateCodeComments(item.example) : item.example);
+      return {
+        groupTitle: getLocalizedGuideGroupTitle(groupIdx, group.title),
+        syntax: item.syntax,
+        localizedSyntax,
+        desc: loc.desc,
+        exampleHtml:
+          item.isCode !== false ? highlightEasynCode(locExample) : escapeHtml(locExample),
+        hasUsage: item.isCode !== false && Boolean(item.usage),
+      };
+    }
+  }
+  return null;
+}
+
 function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -789,6 +882,28 @@ export class ReferenceModal {
     this.searchEl.focus();
   }
 
+  /**
+   * Open the Guide modal directly to a specific item's usage example (used by Editor hover cards).
+   * @param {string} targetSyntax
+   */
+  openToItem(targetSyntax) {
+    for (const group of REFERENCE_GROUPS) {
+      const item = group.items.find((it) => it.syntax === targetSyntax);
+      if (item) {
+        this.modalEl.classList.remove('hidden');
+        if (item.usage) {
+          this.activeUsageItem = item;
+          this._renderUsageView(item);
+        } else {
+          this.activeUsageItem = null;
+          this.render('');
+        }
+        return;
+      }
+    }
+    this.open();
+  }
+
   close() {
     this.modalEl.classList.add('hidden');
     this.activeUsageItem = null;
@@ -802,6 +917,7 @@ export class ReferenceModal {
   _renderUsageView(item) {
     const usage = item.usage;
     const loc = getLocalizedGuideItem(item.syntax, { desc: item.desc, notes: usage.notes });
+    const localizedSyntax = loc.syntax || translateGuideSyntax(item.syntax, item.isCode !== false);
     const localizedCode = translateCodeComments(usage.code);
     this.contentEl.innerHTML = `
       <div class="ref-usage-view">
@@ -814,10 +930,10 @@ export class ReferenceModal {
         </div>
 
         <div class="ref-usage-card">
-          <div class="ref-usage-syntax mono">${escapeHtml(item.syntax)}</div>
+          <div class="ref-usage-syntax mono">${escapeHtml(localizedSyntax)}</div>
           <p class="ref-usage-desc">${escapeHtml(loc.desc)}</p>
           <p class="ref-usage-notes"><strong>${escapeHtml(t('guide.howWorks'))}</strong> ${escapeHtml(loc.notes || usage.notes)}</p>
-          <pre class="ref-usage-code mono">${escapeHtml(localizedCode)}</pre>
+          <pre class="ref-usage-code mono">${highlightEasynCode(localizedCode)}</pre>
         </div>
       </div>
     `;
@@ -828,13 +944,14 @@ export class ReferenceModal {
     });
 
     document.getElementById('btn-ref-insert-short').addEventListener('click', () => {
-      this.callbacks.onInsertSnippet(translateCodeComments(item.example) + '\n');
+      const snippet = item.isCode !== false ? translateCodeComments(item.example) : item.example;
+      this.callbacks.onInsertSnippet(snippet + '\n');
       this.close();
     });
 
     document.getElementById('btn-ref-try-editor').addEventListener('click', () => {
       this.callbacks.onLoadExample({
-        title: item.syntax,
+        title: localizedSyntax,
         code: usage.code,
         panels: usage.panels || [],
       });
@@ -856,12 +973,17 @@ export class ReferenceModal {
       const groupTitle = getLocalizedGuideGroupTitle(groupIdx, group.title);
       const matches = group.items.filter((item) => {
         const loc = getLocalizedGuideItem(item.syntax, { desc: item.desc });
+        const locSyntax = loc.syntax || translateGuideSyntax(item.syntax, item.isCode !== false);
+        const locExample =
+          loc.example || (item.isCode !== false ? translateCodeComments(item.example) : item.example);
         return (
           !q ||
           item.syntax.toLowerCase().includes(q) ||
+          locSyntax.toLowerCase().includes(q) ||
           item.desc.toLowerCase().includes(q) ||
           loc.desc.toLowerCase().includes(q) ||
           item.example.toLowerCase().includes(q) ||
+          locExample.toLowerCase().includes(q) ||
           group.title.toLowerCase().includes(q) ||
           groupTitle.toLowerCase().includes(q)
         );
@@ -872,6 +994,9 @@ export class ReferenceModal {
         .map((item) => {
           const itemIdx = renderedItems.push(item) - 1;
           const loc = getLocalizedGuideItem(item.syntax, { desc: item.desc });
+          const locSyntax = loc.syntax || translateGuideSyntax(item.syntax, item.isCode !== false);
+          const locExample =
+            loc.example || (item.isCode !== false ? translateCodeComments(item.example) : item.example);
           const isCoding = item.isCode !== false && Boolean(item.usage);
           const actionsHtml = isCoding
             ? `
@@ -882,11 +1007,14 @@ export class ReferenceModal {
             `
             : '';
 
+          const exampleHtml =
+            item.isCode !== false ? highlightEasynCode(locExample) : escapeHtml(locExample);
+
           return `
             <div class="ref-card">
-              <div class="ref-syntax">${escapeHtml(item.syntax)}</div>
+              <div class="ref-syntax">${escapeHtml(locSyntax)}</div>
               <div class="ref-desc">${escapeHtml(loc.desc)}</div>
-              <div class="ref-example">${escapeHtml(translateCodeComments(item.example))}</div>
+              <div class="ref-example">${exampleHtml}</div>
               ${actionsHtml}
             </div>
           `;

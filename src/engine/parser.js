@@ -11,8 +11,10 @@
  */
 
 import { ALL_REGISTERS, MEMORY_ZONES } from './constants.js';
+import { resolveKeyword, resolveRegister } from '../i18n/lang/index.js';
 
 const REGISTER_SET = new Set(ALL_REGISTERS);
+const IDENT_REGEX = /^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u;
 
 /**
  * Complete catalog of valid Easyn opcodes and their expected argument counts.
@@ -257,7 +259,7 @@ function parseAtom(token, line) {
   // Explicit address-of operator (&name)
   if (t.startsWith('&')) {
     const sym = t.slice(1).trim();
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(sym)) {
+    if (!IDENT_REGEX.test(sym)) {
       throw createParseError(line, `Invalid address-of target \`${t}\`. Expected something like &score.`);
     }
     return { type: 'symbol', name: sym, explicitAddress: true };
@@ -273,14 +275,14 @@ function parseAtom(token, line) {
     return { type: 'number', value: Number(t) };
   }
 
-  // Register (case-insensitive for convenience, canonicalized uppercase)
-  const upper = t.toUpperCase();
-  if (REGISTER_SET.has(upper)) {
-    return { type: 'register', name: upper };
+  // Register (supports English & localized aliases like ULTIMO_RESULTADO, LETZTES_ERGEBNIS, 前回結果, 上次结果)
+  const resolvedReg = resolveRegister(t);
+  if (resolvedReg && REGISTER_SET.has(resolvedReg)) {
+    return { type: 'register', name: resolvedReg };
   }
 
-  // Identifier (data label, code label, function parameter, or local variable)
-  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(t)) {
+  // Identifier (data label, code label, function parameter, or local variable — full Unicode support!)
+  if (IDENT_REGEX.test(t)) {
     return { type: 'symbol', name: t, explicitAddress: false };
   }
 
@@ -355,16 +357,17 @@ function createParseError(line, message) {
  * @param {string} kind
  */
 function assertValidIdentifier(name, line, kind) {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+  if (!IDENT_REGEX.test(name)) {
     throw createParseError(
       line,
       `Invalid ${kind} name \`${name}\`. Use letters, numbers, and underscores (starting with a letter or _).`
     );
   }
-  if (REGISTER_SET.has(name.toUpperCase())) {
+  const resolvedReg = resolveRegister(name);
+  if (resolvedReg && REGISTER_SET.has(resolvedReg)) {
     throw createParseError(
       line,
-      `Cannot name a ${kind} \`${name}\` because \`${name.toUpperCase()}\` is a Calculator Register.`
+      `Cannot name a ${kind} \`${name}\` because \`${name}\` is a Calculator Register.`
     );
   }
 }
@@ -428,186 +431,201 @@ export function parseProgram(source) {
     if (!cleaned) continue;
 
     try {
-      /* ---------------- Data Declarations ---------------- */
-      // 1. text greeting = "Hello!"
-      const textMatch = cleaned.match(/^text\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/i);
-      if (textMatch) {
-        if (currentFunction) {
-          throw createParseError(lineNum, 'Declare `text` data outside of functions (at the top of your program).');
-        }
-        const name = textMatch[1];
-        assertValidIdentifier(name, lineNum, 'data label');
-        if (dataSymbols[name]) {
-          throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
-        }
-        const strVal = parseStringLiteral(textMatch[2].trim(), lineNum);
-        const startAddr = allocStaticData(strVal.length + 1, lineNum, name);
+      const firstSpace = cleaned.search(/\s/);
+      const firstWord = firstSpace === -1 ? cleaned : cleaned.slice(0, firstSpace);
+      const afterFirstWord = firstSpace === -1 ? '' : cleaned.slice(firstSpace + 1).trim();
+      const canonicalFirst = resolveKeyword(firstWord);
 
-        for (let i = 0; i < strVal.length; i++) {
-          const code = strVal.charCodeAt(i);
-          initialMemory[startAddr + i] = code;
-          initialCellMeta[startAddr + i] = {
+      /* ---------------- Data Declarations ---------------- */
+      // 1. text greeting = "Hello!" (or localized: texto / 文字列 / 文本)
+      if (canonicalFirst === 'text') {
+        const textMatch = afterFirstWord.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*=\s*(.+)$/u);
+        if (textMatch) {
+          if (currentFunction) {
+            throw createParseError(lineNum, 'Declare `text` data outside of functions (at the top of your program).');
+          }
+          const name = textMatch[1];
+          assertValidIdentifier(name, lineNum, 'data label');
+          if (dataSymbols[name]) {
+            throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
+          }
+          const strVal = parseStringLiteral(textMatch[2].trim(), lineNum);
+          const startAddr = allocStaticData(strVal.length + 1, lineNum, name);
+
+          for (let i = 0; i < strVal.length; i++) {
+            const code = strVal.charCodeAt(i);
+            initialMemory[startAddr + i] = code;
+            initialCellMeta[startAddr + i] = {
+              zone: 'data',
+              label: i === 0 ? name : `${name}[${i}]`,
+              baseLabel: name,
+              kind: 'text',
+              offset: i,
+            };
+          }
+          // Null terminator
+          initialMemory[startAddr + strVal.length] = 0;
+          initialCellMeta[startAddr + strVal.length] = {
             zone: 'data',
-            label: i === 0 ? name : `${name}[${i}]`,
+            label: `${name}[end]`,
             baseLabel: name,
             kind: 'text',
-            offset: i,
+            offset: strVal.length,
+            isTerminator: true,
           };
-        }
-        // Null terminator
-        initialMemory[startAddr + strVal.length] = 0;
-        initialCellMeta[startAddr + strVal.length] = {
-          zone: 'data',
-          label: `${name}[end]`,
-          baseLabel: name,
-          kind: 'text',
-          offset: strVal.length,
-          isTerminator: true,
-        };
 
-        dataSymbols[name] = {
-          name,
-          address: startAddr,
-          type: 'text',
-          length: strVal.length + 1,
-        };
-        continue;
+          dataSymbols[name] = {
+            name,
+            address: startAddr,
+            type: 'text',
+            length: strVal.length + 1,
+          };
+          continue;
+        }
       }
 
-      // 2. number score = 42
-      const numMatch = cleaned.match(/^number\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$/i);
-      if (numMatch) {
-        if (currentFunction) {
-          throw createParseError(lineNum, 'Declare `number` static data outside of functions, or use `local` inside a function!');
-        }
-        const name = numMatch[1];
-        assertValidIdentifier(name, lineNum, 'data label');
-        if (dataSymbols[name]) {
-          throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
-        }
-        const atom = parseAtom(numMatch[2].trim(), lineNum);
-        if (atom.type !== 'number' && atom.type !== 'char') {
-          throw createParseError(lineNum, `\`number ${name}\` must be initialized with a number or character (e.g., \`number score = 42\`).`);
-        }
-        const startAddr = allocStaticData(1, lineNum, name);
-        initialMemory[startAddr] = atom.value;
-        initialCellMeta[startAddr] = {
-          zone: 'data',
-          label: name,
-          baseLabel: name,
-          kind: 'number',
-          offset: 0,
-        };
-        dataSymbols[name] = { name, address: startAddr, type: 'number', length: 1 };
-        continue;
-      }
-
-      // 3. array scores = [10, 20, 30]
-      const arrMatch = cleaned.match(/^array\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\[(.*)\]$/i);
-      if (arrMatch) {
-        if (currentFunction) {
-          throw createParseError(lineNum, 'Declare `array` static data outside of functions (or use `allocate` for dynamic Heap arrays).');
-        }
-        const name = arrMatch[1];
-        assertValidIdentifier(name, lineNum, 'data label');
-        if (dataSymbols[name]) {
-          throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
-        }
-        const rawItems = arrMatch[2].trim() ? splitArguments(arrMatch[2]) : [];
-        if (rawItems.length === 0) {
-          throw createParseError(lineNum, `Array \`${name}\` needs at least one value, e.g. \`array ${name} = [10, 20, 30]\`.`);
-        }
-        const values = rawItems.map((item) => {
-          const atom = parseAtom(item, lineNum);
-          if (atom.type !== 'number' && atom.type !== 'char') {
-            throw createParseError(lineNum, `Array items must be numbers or characters, found \`${item}\`.`);
+      // 2. number score = 42 (or localized: zahl / número / 数値 / 数字)
+      if (canonicalFirst === 'number') {
+        const numMatch = afterFirstWord.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*=\s*(.+)$/u);
+        if (numMatch) {
+          if (currentFunction) {
+            throw createParseError(lineNum, 'Declare `number` static data outside of functions, or use `local` inside a function!');
           }
-          return atom.value;
-        });
-        const startAddr = allocStaticData(values.length, lineNum, name);
-        values.forEach((val, i) => {
-          initialMemory[startAddr + i] = val;
-          initialCellMeta[startAddr + i] = {
+          const name = numMatch[1];
+          assertValidIdentifier(name, lineNum, 'data label');
+          if (dataSymbols[name]) {
+            throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
+          }
+          const atom = parseAtom(numMatch[2].trim(), lineNum);
+          if (atom.type !== 'number' && atom.type !== 'char') {
+            throw createParseError(lineNum, `\`number ${name}\` must be initialized with a number or character (e.g., \`number score = 42\`).`);
+          }
+          const startAddr = allocStaticData(1, lineNum, name);
+          initialMemory[startAddr] = atom.value;
+          initialCellMeta[startAddr] = {
             zone: 'data',
-            label: i === 0 ? `${name}[0]` : `${name}[${i}]`,
+            label: name,
             baseLabel: name,
-            kind: 'array',
-            offset: i,
+            kind: 'number',
+            offset: 0,
           };
-        });
-        dataSymbols[name] = { name, address: startAddr, type: 'array', length: values.length };
-        continue;
+          dataSymbols[name] = { name, address: startAddr, type: 'number', length: 1 };
+          continue;
+        }
       }
 
-      // 4. reserve buffer, 8
-      const resMatch = cleaned.match(/^reserve\s+([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)$/i);
-      if (resMatch) {
-        if (currentFunction) {
-          throw createParseError(lineNum, 'Declare `reserve` static buffers outside of functions (or use `allocate` for Heap memory).');
+      // 3. array scores = [10, 20, 30] (or localized: liste / lista / 配列 / 数组)
+      if (canonicalFirst === 'array') {
+        const arrMatch = afterFirstWord.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*=\s*\[(.*)\]$/u);
+        if (arrMatch) {
+          if (currentFunction) {
+            throw createParseError(lineNum, 'Declare `array` static data outside of functions (or use `allocate` for dynamic Heap arrays).');
+          }
+          const name = arrMatch[1];
+          assertValidIdentifier(name, lineNum, 'data label');
+          if (dataSymbols[name]) {
+            throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
+          }
+          const rawItems = arrMatch[2].trim() ? splitArguments(arrMatch[2]) : [];
+          if (rawItems.length === 0) {
+            throw createParseError(lineNum, `Array \`${name}\` needs at least one value, e.g. \`array ${name} = [10, 20, 30]\`.`);
+          }
+          const values = rawItems.map((item) => {
+            const atom = parseAtom(item, lineNum);
+            if (atom.type !== 'number' && atom.type !== 'char') {
+              throw createParseError(lineNum, `Array items must be numbers or characters, found \`${item}\`.`);
+            }
+            return atom.value;
+          });
+          const startAddr = allocStaticData(values.length, lineNum, name);
+          values.forEach((val, i) => {
+            initialMemory[startAddr + i] = val;
+            initialCellMeta[startAddr + i] = {
+              zone: 'data',
+              label: i === 0 ? `${name}[0]` : `${name}[${i}]`,
+              baseLabel: name,
+              kind: 'array',
+              offset: i,
+            };
+          });
+          dataSymbols[name] = { name, address: startAddr, type: 'array', length: values.length };
+          continue;
         }
-        const name = resMatch[1];
-        assertValidIdentifier(name, lineNum, 'buffer label');
-        if (dataSymbols[name]) {
-          throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
+      }
+
+      // 4. reserve buffer, 8 (or localized: reserviere / reservar / 予約 / 预留)
+      if (canonicalFirst === 'reserve') {
+        const resMatch = afterFirstWord.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*,\s*(.+)$/u);
+        if (resMatch) {
+          if (currentFunction) {
+            throw createParseError(lineNum, 'Declare `reserve` static buffers outside of functions (or use `allocate` for Heap memory).');
+          }
+          const name = resMatch[1];
+          assertValidIdentifier(name, lineNum, 'buffer label');
+          if (dataSymbols[name]) {
+            throw createParseError(lineNum, `Data name \`${name}\` is already defined.`);
+          }
+          const countAtom = parseAtom(resMatch[2].trim(), lineNum);
+          if (countAtom.type !== 'number' || !Number.isInteger(countAtom.value) || countAtom.value <= 0) {
+            throw createParseError(lineNum, `\`reserve\` size must be a positive whole number (e.g., \`reserve ${name}, 8\`).`);
+          }
+          const startAddr = allocStaticData(countAtom.value, lineNum, name);
+          for (let i = 0; i < countAtom.value; i++) {
+            initialMemory[startAddr + i] = 0;
+            initialCellMeta[startAddr + i] = {
+              zone: 'data',
+              label: `${name}[${i}]`,
+              baseLabel: name,
+              kind: 'buffer',
+              offset: i,
+            };
+          }
+          dataSymbols[name] = { name, address: startAddr, type: 'buffer', length: countAtom.value };
+          continue;
         }
-        const countAtom = parseAtom(resMatch[2].trim(), lineNum);
-        if (countAtom.type !== 'number' || !Number.isInteger(countAtom.value) || countAtom.value <= 0) {
-          throw createParseError(lineNum, `\`reserve\` size must be a positive whole number (e.g., \`reserve ${name}, 8\`).`);
-        }
-        const startAddr = allocStaticData(countAtom.value, lineNum, name);
-        for (let i = 0; i < countAtom.value; i++) {
-          initialMemory[startAddr + i] = 0;
-          initialCellMeta[startAddr + i] = {
-            zone: 'data',
-            label: `${name}[${i}]`,
-            baseLabel: name,
-            kind: 'buffer',
-            offset: i,
-          };
-        }
-        dataSymbols[name] = { name, address: startAddr, type: 'buffer', length: countAtom.value };
-        continue;
       }
 
       /* ---------------- Function Definitions ---------------- */
-      const fnMatch = cleaned.match(/^function\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*:$/i);
-      if (fnMatch) {
-        if (currentFunction) {
-          throw createParseError(
-            lineNum,
-            `Cannot start function \`${fnMatch[1]}\` inside function \`${currentFunction.name}\`. Close \`${currentFunction.name}\` with \`end\` first.`
-          );
-        }
-        const fnName = fnMatch[1];
-        assertValidIdentifier(fnName, lineNum, 'function');
-        if (functions[fnName]) {
-          throw createParseError(lineNum, `Function \`${fnName}\` is already defined.`);
-        }
-        const rawParams = fnMatch[2] ? fnMatch[2].trim() : '';
-        const params = rawParams
-          ? splitArguments(rawParams).map((p) => {
-              assertValidIdentifier(p, lineNum, 'parameter');
-              return p;
-            })
-          : [];
+      if (canonicalFirst === 'function') {
+        const fnMatch = afterFirstWord.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^)]*)\))?\s*:$/u);
+        if (fnMatch) {
+          if (currentFunction) {
+            throw createParseError(
+              lineNum,
+              `Cannot start function \`${fnMatch[1]}\` inside function \`${currentFunction.name}\`. Close \`${currentFunction.name}\` with \`end\` first.`
+            );
+          }
+          const fnName = fnMatch[1];
+          assertValidIdentifier(fnName, lineNum, 'function');
+          if (functions[fnName]) {
+            throw createParseError(lineNum, `Function \`${fnName}\` is already defined.`);
+          }
+          const rawParams = fnMatch[2] ? fnMatch[2].trim() : '';
+          const params = rawParams
+            ? splitArguments(rawParams).map((p) => {
+                assertValidIdentifier(p, lineNum, 'parameter');
+                return p;
+              })
+            : [];
 
-        const uniqueParams = new Set(params);
-        if (uniqueParams.size !== params.length) {
-          throw createParseError(lineNum, `Function \`${fnName}\` has duplicate parameter names.`);
-        }
+          const uniqueParams = new Set(params);
+          if (uniqueParams.size !== params.length) {
+            throw createParseError(lineNum, `Function \`${fnName}\` has duplicate parameter names.`);
+          }
 
-        currentFunction = {
-          name: fnName,
-          params,
-          startIndex: instructions.length,
-          endIndex: instructions.length,
-          line: lineNum,
-        };
-        functions[fnName] = currentFunction;
-        continue;
+          currentFunction = {
+            name: fnName,
+            params,
+            startIndex: instructions.length,
+            endIndex: instructions.length,
+            line: lineNum,
+          };
+          functions[fnName] = currentFunction;
+          continue;
+        }
       }
 
-      if (/^(end|end_function)$/i.test(cleaned)) {
+      if (firstSpace === -1 && (canonicalFirst === 'end' || canonicalFirst === 'end_function')) {
         if (!currentFunction) {
           throw createParseError(lineNum, 'Found `end` without a matching `function name:` block.');
         }
@@ -619,7 +637,7 @@ export function parseProgram(source) {
             line: lineNum,
             opcode: 'return',
             operands: [],
-            raw: 'end (implicit return)',
+            raw: `${firstWord} (implicit return)`,
             fnContext: currentFunction.name,
             implicit: true,
           });
@@ -630,7 +648,7 @@ export function parseProgram(source) {
       }
 
       /* ---------------- Labels ---------------- */
-      const labelMatch = cleaned.match(/^([A-Za-z_][A-Za-z0-9_]*):$/);
+      const labelMatch = cleaned.match(/^([\p{L}_][\p{L}\p{N}_]*):$/u);
       if (labelMatch) {
         const labelName = labelMatch[1];
         assertValidIdentifier(labelName, lineNum, 'label');
@@ -642,23 +660,23 @@ export function parseProgram(source) {
       }
 
       /* ---------------- Instructions ---------------- */
-      const firstSpace = cleaned.search(/\s/);
-      const rawOpcode = (firstSpace === -1 ? cleaned : cleaned.slice(0, firstSpace)).toLowerCase();
-      const rest = firstSpace === -1 ? '' : cleaned.slice(firstSpace + 1).trim();
+      const typedOpcode = firstWord.toLowerCase();
+      const rawOpcode = canonicalFirst || typedOpcode;
+      const rest = afterFirstWord;
 
       if (!INSTRUCTION_SPECS[rawOpcode]) {
-        if (MNEMONIC_HINTS[rawOpcode]) {
-          throw createParseError(lineNum, MNEMONIC_HINTS[rawOpcode]);
+        if (MNEMONIC_HINTS[typedOpcode]) {
+          throw createParseError(lineNum, MNEMONIC_HINTS[typedOpcode]);
         }
         throw createParseError(
           lineNum,
-          `Unknown instruction \`${rawOpcode}\`. Open the Language Reference (F1) to see all beginner-friendly Easyn words.`
+          `Unknown instruction \`${firstWord}\`. Open the Language Reference (F1) to see all beginner-friendly Easyn words.`
         );
       }
 
       // Special syntax for `call fn(arg1, arg2)` or `call fn`
       if (rawOpcode === 'call') {
-        const callMatch = rest.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*(?:\((.*)\))?$/);
+        const callMatch = rest.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\((.*)\))?$/u);
         if (!callMatch) {
           throw createParseError(
             lineNum,

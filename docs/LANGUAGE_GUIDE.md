@@ -9,7 +9,7 @@ Easyn is an intentionally simple, readable, assembly-like language where **every
 ### Calculator Slots (Registers)
 | Register | Role |
 |---|---|
-| `A`, `B`, `C`, `D` | General-purpose Calculator Slots. Hold numbers, ASCII character codes, or memory addresses (pointers). |
+| `A`, `B`, `C`, `D` | General-purpose Calculator Slots. Hold numbers, UNICODE character codes, or memory addresses (pointers). |
 | `LAST_RESULT` | **Calculator ALU & Function Output Register** — Automatically receives the result of every math operation (`add`, `subtract`, `multiply`, `divide`, `modulo`, `increment`, `decrement`, `negate`) and every `return <val>` from a function without overwriting Slots `A–D`! |
 | `IP` | **Instruction Pointer** — Index of the next instruction to run. |
 | `SP` | **Stack Pointer** — Address of the current top of the Stack (starts at `256`, moves downward to `160`). |
@@ -33,7 +33,7 @@ When an arithmetic result exceeds the selected range, the ALU wraps the result j
 ### Bits, Bytes & Memory Sizes
 At the hardware level, computers store everything as **bits** (tiny `0` / `1` switches):
 - **1 Bit**: `0` (OFF) or `1` (ON).
-- **1 Byte = 8 Bits**: Place values `128, 64, 32, 16, 8, 4, 2, 1`. Holds **`2^8 = 256`** possible values (`0` through `255`), which is enough for one ASCII letter (`'A' = 65 = 01000001`) or one Easyn RAM address (`@0`–`@255`).
+- **1 Byte = 8 Bits**: Place values `128, 64, 32, 16, 8, 4, 2, 1`. Holds **`2^8 = 256`** possible values (`0` through `255`), which is enough for one UNICODE letter (`'A' = 65 = 01000001`) or one Easyn RAM address (`@0`–`@255`).
 - **Larger Units**:
   - **1 Kilobyte (KB)** = `1,024` Bytes
   - **1 Megabyte (MB)** = `1,024` KB (`1,048,576` Bytes)
@@ -169,12 +169,12 @@ If the program halts while Heap blocks are still allocated, Easyn prints an educ
 |---|---|---|
 | `print arg` | Print text from `[addr]`, `"string"`, or number/register. | `print [greeting]` |
 | `println [arg]` | Same as `print`, followed by a newline. | `println A` |
-| `print_text [addr]` | Always print null-terminated ASCII text starting at `addr`. | `print_text [A]` |
+| `print_text [addr]` | Always print null-terminated UNICODE text starting at `addr`. | `print_text [A]` |
 | `print_number val` | Always print `val` as a number. | `print_number [score]` |
-| `print_char val` | Print a single ASCII character (`65` → `'A'`). | `print_char 65` |
+| `print_char val` | Print a single UNICODE character (`65` → `'A'`). | `print_char 65` |
 | `sleep seconds` | Pause execution for `seconds` (accepts decimals, registers, or `[addr]`). | `sleep 0.5` |
 | `input dest` | Prompt the user for a number in the Console and store in `A`, `[addr]`, or a local. | `input A` / `input [score]` |
-| `input_char dest` | Prompt the user for a single character and store its ASCII byte in `dest`. | `input_char A` |
+| `input_char dest` | Prompt the user for a single character and store its UNICODE code in `dest`. | `input_char A` |
 | `input_text [addr] [, max]` | Prompt the user for text and write it null-terminated at `addr` (`max` auto-detected from `reserve` / Heap block if omitted). | `input_text [buf]` |
 | `random reg, min, max` | Put a random integer in `[min, max]` into `reg`. | `random A, 1, 6` |
 | `clear_screen` | Clear the Console output. | `clear_screen` |

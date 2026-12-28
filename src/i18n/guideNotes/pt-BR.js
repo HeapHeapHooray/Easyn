@@ -1,0 +1,41 @@
+/**
+ * @file src/i18n/guideNotes/pt-BR.js
+ * @description Brazilian Portuguese translations for "How this example works" notes in the Language Guide.
+ */
+
+export default {
+  '1 Byte = 8 Bits (0 to 255)': 'Guarda o byte 65 (binário 01000001) no Espaço A, imprime como número e como a letra UNICODE \'A\', e depois dobra de 1 até 8 para você ver o bit deslocando em Bits e Bytes.',
+  'Selectable Register Width: 8 / 16 / 32-bit': 'Mude o topo da Calculadora para 8 bits Com sinal e avance passo a passo para ver 127 + 1 sofrer OVERFLOW e virar -128 (ou troque para 8 bits Sem sinal e teste 255 + 1 = 0)!',
+  'number name = 42': 'Declara um número estático em @0, lê o valor para o Espaço A, soma 25 na ULA e salva `LAST_RESULT` de volta em `[score]`.',
+  'text name = "Hello!"': 'Guarda cada letra de "Olá, Easyn!" como códigos UNICODE consecutivos terminando em 0 (terminador nulo) em Dados Estáticos e imprime o texto da memória.',
+  'array name = [10, 20, 30]': 'Guarda três números consecutivos em Dados Estáticos e lê cada item usando deslocamento `[nums]`, `[nums + 1]` e `[nums + 2]`.',
+  'reserve name, count': 'Reserva 8 células vazias em Dados Estáticos, grava caracteres nas três primeiras células + um terminador nulo `0` e imprime o texto resultante!',
+  'set dest, value': 'Carrega valores nos Espaços A e B, copia A para C e grava diretamente em uma célula estática na memória.',
+  'address reg, label': 'Pega o endereço de `secret` e guarda no Espaço A. Passe o mouse sobre o Espaço A na Calculadora para ver a seta do ponteiro ir direto à RAM!',
+  'read reg, [addr]': 'Usa um ponteiro no Espaço A com deslocamentos `[A]`, `[A + 1]` e `[A + 2]` para ler valores de uma lista para os Espaços.',
+  'write [addr], value': 'Altera um elemento da lista diretamente através de um ponteiro usando `write [A + 1], 999`.',
+  'swap reg1, reg2': 'Troca os Espaços A e B em um único passo sem precisar de um terceiro espaço temporário.',
+  'LAST_RESULT': 'Mostra como `add` e `multiply` mantêm A e B intactos enquanto enviam todo resultado para o visor `LAST_RESULT` da ULA.',
+  'add left, right': 'Soma dois espaços e encadeia outra soma usando `LAST_RESULT`.',
+  'subtract left, right': 'Subtrai dois números e mostra o indicador NEGATIVE acender quando o resultado fica abaixo de zero.',
+  'multiply / divide / modulo': 'Demonstra `multiply`, `divide` inteira e `modulo` (resto) com 17 ÷ 5 = 3 e resto 2.',
+  'increment / decrement / negate': 'Aplica operações unárias (`increment`, `decrement`, `negate`) ao Espaço A mantendo A intacto até você salvar `LAST_RESULT`.',
+  'compare left, right': 'Compara A com B e imprime se A é menor, igual ou maior conferindo os Indicadores da Calculadora.',
+  'jump label': 'Usa `jump` para pular direto por cima de uma instrução até um rótulo nomeado.',
+  'jump_if_equal / jump_if_not_equal': 'Repete um ciclo com `jump_if_not_equal` até o contador chegar a 4.',
+  'jump_if_greater / jump_if_less': 'Faz contagem regressiva de 5 até 1 usando `compare` e `jump_if_greater`.',
+  'function name(p1, p2): ... end': 'Define `double(x)` e a chama duas vezes. Abra os painéis Pilha de Chamadas e Memória para ver o Stack Frame surgir e se desfazer!',
+  'call name(arg1, arg2)': 'Chama `add_two(10, 25)` — observe os dois argumentos, o Endereço de Retorno e o FP Salvo serem empilhados na Pilha!',
+  'local var_name, initial_val': 'Cria duas variáveis locais (`sq` e `result`) dentro do Stack Frame da rotina e mostra elas sumirem automaticamente ao executar `return`.',
+  'return [value]': 'Mostra um `return` antecipado quando uma condição é satisfeita — coloca o valor retornado em `LAST_RESULT` e limpa o frame.',
+  'push val / pop reg': 'Empilha 10, 20, 30 na Pilha e desempilha na ordem último a entrar, primeiro a sair (LIFO): 30, depois 20, depois 10!',
+  'allocate reg, size, "label"': 'Aloca 3 células na Heap, grava valores com aritmética de ponteiros, lê de volta e libera o bloco de forma limpa.',
+  'free ptr_reg': 'Aloca dois blocos na Heap, libera o primeiro e aloca um terceiro para mostrar que células liberadas são reutilizadas imediatamente!',
+  'print / println arg': 'Imprime um texto estático da memória, uma string direta e um valor de registrador sem códigos crípticos.',
+  'print_text / print_number / print_char': 'Mostra a diferença entre imprimir 65 como número (`print_number`) ou como letra UNICODE (`print_char`), além de `print_text`.',
+  'sleep seconds': 'Pausa suavemente entre linhas com uma barra de contagem regressiva ao vivo no Console.',
+  'input dest / input_char dest': 'Pede no Console um número e um caractere, dobra o número na ULA e imprime ambos!',
+  'input_text [addr] [, max_len]': 'Reserva um buffer de 16 células em Dados Estáticos, lê seu nome direto na RAM e cumprimenta você!',
+  'random reg, min, max': 'Simula rolar dois dados de 6 lados e soma os valores na ULA!',
+  'clear_screen / halt': 'Imprime uma mensagem temporária, espera meio segundo, limpa o Console com `clear_screen`, imprime uma nova mensagem e encerra com `halt`.',
+};

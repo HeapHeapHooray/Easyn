@@ -18,7 +18,7 @@ export default {
   "Open the Bits & Bytes Lab and watch Slot A's 8 switches!": 'Öffne das Bits-&-Bytes-Labor und beobachte die 8 Schalter von Platz A!',
   "Text is JUST bytes too! 65 = 64 + 1 = 01000001 = 'A'": "Auch Text besteht NUR aus Bytes! 65 = 64 + 1 = 01000001 = 'A'",
   'All 8 bits ON: 128+64+32+16+8+4+2+1 = 255 (highest address in 256-byte RAM!)': 'Alle 8 Bits AN: 128+64+32+16+8+4+2+1 = 255 (höchste Adresse im 256-Byte-RAM!)',
-  "Solution: Byte 90 (01011010) is the ASCII letter 'Z'": "Lösung: Byte 90 (01011010) ist der ASCII-Buchstabe 'Z'",
+  "Solution: Byte 90 (01011010) is the UNICODE letter 'Z'": "Lösung: Byte 90 (01011010) ist der UNICODE-Buchstabe 'Z'",
 
   'Lesson 3: Memory Mailboxes (Static Data)': 'Lektion 3: Speicher-Briefkästen (Statische Daten)',
   'Words declared here get real numbered addresses starting at @0.': 'Hier deklarierte Namen erhalten echte nummerierte Adressen ab @0.',
@@ -32,7 +32,7 @@ export default {
   "Reserve 16 empty mailboxes in Static Data to hold the user's name.": 'Reserviere 16 leere Briefkästen in den statischen Daten für den Namen.',
   'Pauses and writes your text into [name]!': 'Pausiert und schreibt deinen Text in [name]!',
   'Reads a number into Calculator Slot A': 'Liest eine Zahl in Rechner-Platz A ein',
-  'Reads 1 letter as its ASCII byte into Slot B': 'Liest 1 Buchstaben als ASCII-Byte in Platz B ein',
+  'Reads 1 letter as its UNICODE code into Slot B': 'Liest 1 Buchstaben als UNICODE-Code in Platz B ein',
   'Solution: Interactive two-number adder': 'Lösung: Interaktiver Zweizahlen-Addierer',
 
   'Lesson 5: Pointers Are Just Mailbox Numbers!': 'Lektion 5: Zeiger sind nur Briefkasten-Nummern!',
@@ -105,7 +105,7 @@ export default {
   'Max 8-bit Signed number (01111111)': 'Größte 8-Bit-Signed-Zahl (01111111)',
   'In 8-bit Signed, wraps to -128 (10000000)!': 'Bei 8-Bit Signed springt es auf -128 (10000000) um!',
   'Using a Static Data number variable': 'Eine statische Zahlenvariable verwenden',
-  'Static text is stored as ASCII bytes ending with 0': 'Statischer Text wird als ASCII-Bytes mit abschließender 0 gespeichert',
+  'Static text is stored as UNICODE codes ending with 0': 'Statischer Text wird als UNICODE-Codes mit abschließender 0 gespeichert',
   'Static array in consecutive RAM cells': 'Statisches Array in aufeinanderfolgenden RAM-Zellen',
   'Reserve empty RAM cells and fill them yourself': 'Leere RAM-Zellen reservieren und selbst füllen',
   'Moving values with set / copy': 'Werte mit set / copy kopieren',

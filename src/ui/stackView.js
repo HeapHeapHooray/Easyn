@@ -54,9 +54,10 @@ export class StackView {
         for (const p of frame.params) {
           const val = state.memory[p.address];
           const slotId = `frame-slot-${frame.id}-arg-${p.name}`;
+          const desc = t('stack.slotDescArg', { name: p.name, addr: p.address, offset: p.fpOffset, val });
           slotsHtml.push(`
-            <div class="frame-slot" id="${slotId}" data-addr="${p.address}" data-desc="Parameter '${p.name}' at Stack @${p.address} [FP+${p.fpOffset}] = ${val}">
-              <span><span class="slot-tag slot-arg">ARG</span> ${escapeHtml(p.name)} <span class="muted-tag">[FP+${p.fpOffset}]</span></span>
+            <div class="frame-slot" id="${slotId}" data-addr="${p.address}" data-desc="${escapeHtml(desc)}">
+              <span><span class="slot-tag slot-arg">${escapeHtml(t('stack.tagArg'))}</span> ${escapeHtml(p.name)} <span class="muted-tag">[FP+${p.fpOffset}]</span></span>
               <span><strong>${val}</strong> @${p.address}</span>
             </div>
           `);
@@ -66,10 +67,12 @@ export class StackView {
         if (frame.returnAddrSlot !== null) {
           const retIp = state.memory[frame.returnAddrSlot];
           const slotId = `frame-slot-${frame.id}-ret`;
+          const retDisplay = retIp === -1 ? t('vm.endLabel') : retIp;
+          const desc = t('stack.slotDescRet', { ip: retDisplay, addr: frame.returnAddrSlot });
           slotsHtml.push(`
-            <div class="frame-slot" id="${slotId}" data-addr="${frame.returnAddrSlot}" data-desc="Return Address #${retIp} stored at Stack @${frame.returnAddrSlot}">
-              <span><span class="slot-tag slot-ret">RET</span> ${escapeHtml(t('stack.returnAddr'))}</span>
-              <span><strong>#${retIp === -1 ? 'END' : retIp}</strong> @${frame.returnAddrSlot}</span>
+            <div class="frame-slot" id="${slotId}" data-addr="${frame.returnAddrSlot}" data-desc="${escapeHtml(desc)}">
+              <span><span class="slot-tag slot-ret">${escapeHtml(t('stack.tagRet'))}</span> ${escapeHtml(t('stack.returnAddr'))}</span>
+              <span><strong>#${escapeHtml(String(retDisplay))}</strong> @${frame.returnAddrSlot}</span>
             </div>
           `);
         }
@@ -78,8 +81,9 @@ export class StackView {
         if (frame.savedFpSlot !== null) {
           const savedFp = state.memory[frame.savedFpSlot];
           const slotId = `frame-slot-${frame.id}-fp`;
+          const desc = t('stack.slotDescFp', { fp: savedFp, addr: frame.savedFpSlot });
           slotsHtml.push(`
-            <div class="frame-slot" id="${slotId}" data-addr="${frame.savedFpSlot}" data-desc="Saved Caller Frame Pointer (${savedFp}) at Stack @${frame.savedFpSlot}">
+            <div class="frame-slot" id="${slotId}" data-addr="${frame.savedFpSlot}" data-desc="${escapeHtml(desc)}">
               <span><span class="slot-tag slot-fp">FP</span> ${escapeHtml(t('stack.savedFp'))}</span>
               <span><strong>@${savedFp}</strong> @${frame.savedFpSlot}</span>
             </div>
@@ -90,9 +94,10 @@ export class StackView {
         for (const l of frame.locals) {
           const val = state.memory[l.address];
           const slotId = `frame-slot-${frame.id}-local-${l.name}`;
+          const desc = t('stack.slotDescLocal', { name: l.name, addr: l.address, offset: l.fpOffset, val });
           slotsHtml.push(`
-            <div class="frame-slot" id="${slotId}" data-addr="${l.address}" data-desc="Local variable '${l.name}' at Stack @${l.address} [FP${l.fpOffset}] = ${val}">
-              <span><span class="slot-tag slot-local">LOCAL</span> ${escapeHtml(l.name)} <span class="muted-tag">[FP${l.fpOffset}]</span></span>
+            <div class="frame-slot" id="${slotId}" data-addr="${l.address}" data-desc="${escapeHtml(desc)}">
+              <span><span class="slot-tag slot-local">${escapeHtml(t('stack.tagLocal'))}</span> ${escapeHtml(l.name)} <span class="muted-tag">[FP${l.fpOffset}]</span></span>
               <span><strong>${val}</strong> @${l.address}</span>
             </div>
           `);

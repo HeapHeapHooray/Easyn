@@ -51,7 +51,7 @@ export class ConsoleView {
       if (this.inputField.disabled) return;
       const res = this.callbacks.onSubmitInput(this.inputField.value);
       if (!res.ok) {
-        this.inputError.textContent = res.message || 'Invalid input.';
+        this.inputError.textContent = res.message || t('vm.invalidInputFallback');
         this.inputError.classList.remove('hidden');
       } else {
         this.inputError.classList.add('hidden');

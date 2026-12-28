@@ -4,7 +4,7 @@
  *
  * Progression:
  *  1. The CPU Is a Calculator (Registers A–D, ALU `LAST_RESULT`, math, printing)
- *  2. Bits, Bytes & Memory Sizes (Switches, 8-bit bytes 0–255, ASCII, KB/MB/GB)
+ *  2. Bits, Bytes & Memory Sizes (Switches, 8-bit bytes 0–255, UNICODE, KB/MB/GB)
  *  3. Memory Mailboxes & Static Data (Addresses, `text`, `number`, `[brackets]`)
  *  4. User Input: Numbers, Letters & Text (`input`, `input_char`, `input_text`, `reserve`)
  *  5. Pointers Demystified (Storing addresses in registers, following pointers, pointer math)
@@ -92,7 +92,7 @@ set A, 255
 print "All 8 bits ON (11111111) = "
 println A
 halt`,
-    solution: `# Solution: Byte 90 (01011010) is the ASCII letter 'Z'
+    solution: `# Solution: Byte 90 (01011010) is the UNICODE letter 'Z'
 set A, 90
 print "Byte 90 (01011010) as a letter is: "
 print_char A
@@ -147,7 +147,7 @@ halt`,
     concept: 'Interactive Input & Buffers',
     recommendedPanels: ['memory'],
     summary:
-      'Programs get exciting when they talk back! Easyn has three plain-English input words: `input` reads a number into a Calculator Slot or `[memory]` cell, `input_char` reads one letter as its ASCII byte, and `input_text` writes a whole word straight into reserved RAM mailboxes!',
+      'Programs get exciting when they talk back! Easyn has three plain-English input words: `input` reads a number into a Calculator Slot or `[memory]` cell, `input_char` reads one letter as its UNICODE code, and `input_text` writes a whole word straight into reserved RAM mailboxes!',
     whatToWatch:
       'Press Run (or Step) and watch the Interactive Console input bar light up! Type your name, a number, and a letter, then open the Memory Map to see your typed name sitting letter-by-letter inside `[name]` ending with a 0!',
     challenge:
@@ -164,7 +164,7 @@ input A                      # Reads a number into Calculator Slot A
 multiply A, 2                # LAST_RESULT = A * 2
 
 println "Pick a favorite letter:"
-input_char B                 # Reads 1 letter as its ASCII byte into Slot B
+input_char B                 # Reads 1 letter as its UNICODE code into Slot B
 
 print "Hi, "
 print [name]

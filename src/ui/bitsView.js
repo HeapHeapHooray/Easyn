@@ -209,7 +209,7 @@ export class BitsView {
     this.readoutEl.innerHTML = `
       <span class="bits-pill">Dec: <strong>${displayVal.toLocaleString()}</strong></span>
       <span class="bits-pill">Hex: <strong>${hexStr}</strong></span>
-      <span class="bits-pill">ASCII: <strong>${ch ? `'${ch}'` : '—'}</strong></span>
+      <span class="bits-pill">UNICODE: <strong>${ch ? `'${ch}'` : '—'}</strong></span>
     `;
   }
 }

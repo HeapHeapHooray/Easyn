@@ -18,7 +18,7 @@ export default {
   "Open the Bits & Bytes Lab and watch Slot A's 8 switches!": 'Abra o painel Bits e Bytes e observe os 8 interruptores do Espaço A!',
   "Text is JUST bytes too! 65 = 64 + 1 = 01000001 = 'A'": "Texto também é SÓ bytes! 65 = 64 + 1 = 01000001 = 'A'",
   'All 8 bits ON: 128+64+32+16+8+4+2+1 = 255 (highest address in 256-byte RAM!)': 'Todos os 8 bits LIGADOS: 128+64+32+16+8+4+2+1 = 255 (maior endereço da RAM de 256 bytes!)',
-  "Solution: Byte 90 (01011010) is the ASCII letter 'Z'": "Solução: O byte 90 (01011010) é a letra ASCII 'Z'",
+  "Solution: Byte 90 (01011010) is the UNICODE letter 'Z'": "Solução: O byte 90 (01011010) é a letra UNICODE 'Z'",
 
   'Lesson 3: Memory Mailboxes (Static Data)': 'Lição 3: Caixas de Memória (Dados Estáticos)',
   'Words declared here get real numbered addresses starting at @0.': 'Nomes declarados aqui ganham endereços numerados reais a partir de @0.',
@@ -32,7 +32,7 @@ export default {
   "Reserve 16 empty mailboxes in Static Data to hold the user's name.": 'Reserva 16 caixas vazias em Dados Estáticos para o nome do usuário.',
   'Pauses and writes your text into [name]!': 'Pausa e grava o seu texto em [name]!',
   'Reads a number into Calculator Slot A': 'Lê um número no Espaço A',
-  'Reads 1 letter as its ASCII byte into Slot B': 'Lê 1 letra como seu byte ASCII no Espaço B',
+  'Reads 1 letter as its UNICODE code into Slot B': 'Lê 1 letra como seu código UNICODE no Espaço B',
   'Solution: Interactive two-number adder': 'Solução: Somador interativo de dois números',
 
   'Lesson 5: Pointers Are Just Mailbox Numbers!': 'Lição 5: Ponteiros São Apenas Números de Caixa!',
@@ -105,7 +105,7 @@ export default {
   'Max 8-bit Signed number (01111111)': 'Maior número de 8 bits com sinal (01111111)',
   'In 8-bit Signed, wraps to -128 (10000000)!': 'Em 8 bits com sinal, dá a volta para -128 (10000000)!',
   'Using a Static Data number variable': 'Usando uma variável numérica em Dados Estáticos',
-  'Static text is stored as ASCII bytes ending with 0': 'Texto estático é guardado como bytes ASCII terminando em 0',
+  'Static text is stored as UNICODE codes ending with 0': 'Texto estático é guardado como códigos UNICODE terminando em 0',
   'Static array in consecutive RAM cells': 'Array estático em células consecutivas da RAM',
   'Reserve empty RAM cells and fill them yourself': 'Reserve células vazias da RAM e preencha você mesmo',
   'Moving values with set / copy': 'Movendo valores com set / copy',

@@ -1,0 +1,41 @@
+/**
+ * @file src/i18n/guideNotes/es.js
+ * @description Spanish translations for "How this example works" notes in the Language Guide.
+ */
+
+export default {
+  '1 Byte = 8 Bits (0 to 255)': 'Guarda el byte 65 (binario 01000001) en la Ranura A, lo imprime como número y como la letra UNICODE \'A\', y luego duplica 1 hasta 8 para ver el desplazamiento de bits en Bits y Bytes.',
+  'Selectable Register Width: 8 / 16 / 32-bit': 'Cambia el encabezado de la Calculadora a 8 bits Con signo y avanza paso a paso para ver 127 + 1 desbordarse a -128 (o cambia a 8 bits Sin signo y prueba 255 + 1 = 0).',
+  'number name = 42': 'Declara un número estático en @0, lee su valor en la Ranura A, suma 25 en la ALU y guarda `LAST_RESULT` de vuelta en `[score]`.',
+  'text name = "Hello!"': 'Guarda cada letra de "¡Hola, Easyn!" como códigos UNICODE consecutivos terminados en 0 (terminador nulo) en Datos Estáticos, y luego imprime el texto desde memoria.',
+  'array name = [10, 20, 30]': 'Guarda tres números consecutivos en Datos Estáticos y lee cada elemento usando desplazamiento `[nums]`, `[nums + 1]` y `[nums + 2]`.',
+  'reserve name, count': 'Reserva 8 celdas vacías en Datos Estáticos, escribe caracteres en las tres primeras celdas + un terminador nulo `0`, ¡e imprime el texto resultante!',
+  'set dest, value': 'Carga valores en las Ranuras A y B, copia A en C y escribe directamente en una celda estática de memoria.',
+  'address reg, label': 'Toma la dirección de `secret` y la guarda en la Ranura A. Pasa el cursor sobre la Ranura A para trazar la flecha del puntero directo a la RAM.',
+  'read reg, [addr]': 'Usa un puntero en la Ranura A con desplazamientos `[A]`, `[A + 1]` y `[A + 2]` para leer valores de una lista hacia las Ranuras.',
+  'write [addr], value': 'Modifica un elemento de la lista directamente a través de un puntero usando `write [A + 1], 999`.',
+  'swap reg1, reg2': 'Intercambia las Ranuras A y B en un solo paso sin necesitar una tercera ranura temporal.',
+  'LAST_RESULT': 'Muestra cómo `add` y `multiply` dejan intactas A y B mientras envían cada resultado a la pantalla ALU `LAST_RESULT`.',
+  'add left, right': 'Suma dos ranuras y encadena otra suma usando `LAST_RESULT`.',
+  'subtract left, right': 'Resta dos números y muestra cómo se enciende la bandera NEGATIVE cuando el resultado es menor que cero.',
+  'multiply / divide / modulo': 'Demuestra `multiply`, `divide` entera y `modulo` (resto) con 17 ÷ 5 = 3 y resto 2.',
+  'increment / decrement / negate': 'Aplica operaciones unarias (`increment`, `decrement`, `negate`) a la Ranura A manteniendo A sin cambios hasta guardar `LAST_RESULT`.',
+  'compare left, right': 'Compara A con B e imprime si A es menor, igual o mayor revisando las Banderas de la Calculadora.',
+  'jump label': 'Usa `jump` para saltar directamente por encima de una instrucción hacia una etiqueta con nombre.',
+  'jump_if_equal / jump_if_not_equal': 'Repite un bucle con `jump_if_not_equal` hasta que el contador llega a 4.',
+  'jump_if_greater / jump_if_less': 'Cuenta hacia atrás de 5 a 1 usando `compare` y `jump_if_greater`.',
+  'function name(p1, p2): ... end': 'Define `double(x)` y la llama dos veces. Abre la Pila de Llamadas y el Mapa de Memoria para ver aparecer y cerrarse su Marco de Pila.',
+  'call name(arg1, arg2)': 'Llama a `add_two(10, 25)` — observa cómo los argumentos, la Dirección de Retorno y el FP Guardado se apilan en la Pila.',
+  'local var_name, initial_val': 'Crea dos variables locales (`sq` y `result`) dentro del Marco de Pila de la rutina y muestra cómo desaparecen automáticamente al ejecutar `return`.',
+  'return [value]': 'Demuestra un `return` anticipado cuando se cumple una condición — coloca el valor de retorno en `LAST_RESULT` y limpia el marco.',
+  'push val / pop reg': 'Apila 10, 20, 30 en la Pila y los recupera en orden último en entrar, primero en salir (LIFO): 30, luego 20 y luego 10.',
+  'allocate reg, size, "label"': 'Asigna 3 celdas en el Heap, escribe valores con aritmética de punteros, los lee de vuelta y libera el bloque limpiamente.',
+  'free ptr_reg': 'Asigna dos bloques del Heap, libera el primero y luego asigna un tercero para mostrar cómo las celdas liberadas se reutilizan al instante.',
+  'print / println arg': 'Imprime un texto estático de memoria, una cadena en línea y el valor de un registro sin syscalls crípticos.',
+  'print_text / print_number / print_char': 'Muestra la diferencia entre imprimir 65 como número (`print_number`) o como letra UNICODE (`print_char`), además de `print_text`.',
+  'sleep seconds': 'Pausa suavemente entre líneas mostrando una barra de cuenta regresiva en vivo en la Consola.',
+  'input dest / input_char dest': 'Te pide en la Consola un número y un carácter, duplica tu número con la ALU e imprime ambos resultados.',
+  'input_text [addr] [, max_len]': 'Reserva un búfer de 16 celdas en Datos Estáticos, lee tu nombre directo en la RAM y te saluda.',
+  'random reg, min, max': 'Simula lanzar dos dados de 6 caras y suma ambos resultados con la ALU.',
+  'clear_screen / halt': 'Imprime un mensaje temporal, espera medio segundo, limpia la Consola con `clear_screen`, muestra un mensaje nuevo y se detiene con `halt`.',
+};

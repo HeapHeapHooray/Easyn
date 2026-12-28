@@ -1,0 +1,41 @@
+/**
+ * @file src/i18n/guideNotes/zh-CN.js
+ * @description Simplified Chinese translations for "How this example works" notes in the Language Guide.
+ */
+
+export default {
+  '1 Byte = 8 Bits (0 to 255)': '将字节 65（二进制 01000001）放入槽位 A，分别作为数字和 UNICODE 字母 \'A\' 输出，然后把 1 连续翻倍到 8，方便在比特与字节实验室观察位移动。',
+  'Selectable Register Width: 8 / 16 / 32-bit': '在计算器顶部切换为 8 位有符号模式并单步运行，观察 127 + 1 发生 OVERFLOW 回绕为 -128（也可切换 8 位无符号试试 255 + 1 = 0）！',
+  'number name = 42': '在 @0 声明一个静态数字，读取到槽位 A，通过 ALU 加 25，再把 `LAST_RESULT` 写回 `[score]`。',
+  'text name = "Hello!"': '将“你好，Easyn！”的每个字符以 0 结尾（空终止符）的连续 UNICODE 编码存入静态数据区，再从内存打印出来。',
+  'array name = [10, 20, 30]': '在静态数据区连续存放三个数字，并用偏移写法 `[nums]`、`[nums + 1]` 和 `[nums + 2]` 逐个读取。',
+  'reserve name, count': '在静态数据区预留 8 个空单元格，向前 3 格写入字符并补上空终止符 `0`，然后把结果作为文本打印！',
+  'set dest, value': '向计算器槽位 A 和 B 载入数值，把 A 复制到 C，并直接写入静态内存单元格。',
+  'address reg, label': '获取 `secret` 的内存地址并存入槽位 A。把鼠标悬停在计算器的槽位 A 上，就能看到指针箭头直指内存！',
+  'read reg, [addr]': '使用槽位 A 中的指针和偏移 `[A]`、`[A + 1]`、`[A + 2]` 从数组读取元素到各个槽位。',
+  'write [addr], value': '使用 `write [A + 1], 999` 通过指针直接修改数组中的元素。',
+  'swap reg1, reg2': '无需第三个临时槽位，一步交换槽位 A 和 B 的值。',
+  'LAST_RESULT': '展示 `add` 和 `multiply` 如何在不改动 A 和 B 的情况下，把每次结果送到 ALU 的 `LAST_RESULT` 显示屏。',
+  'add left, right': '将两个槽位相加，并用 `LAST_RESULT` 继续串联下一次加法。',
+  'subtract left, right': '计算两个数相减，展示结果为负数时 NEGATIVE 标志位点亮的效果。',
+  'multiply / divide / modulo': '以 17 ÷ 5 = 3 余 2 为例演示 `multiply`、整数 `divide` 和 `modulo`（求余）。',
+  'increment / decrement / negate': '对槽位 A 执行一元运算（`increment`、`decrement`、`negate`），在显式保存 `LAST_RESULT` 之前 A 保持不变。',
+  'compare left, right': '比较 A 和 B，并通过计算器标志位判断并输出 A 是小于、等于还是大于 B。',
+  'jump label': '使用 `jump` 直接跳过中间的指令跳转到指定标签。',
+  'jump_if_equal / jump_if_not_equal': '使用 `jump_if_not_equal` 循环执行，直到计数器达到 4。',
+  'jump_if_greater / jump_if_less': '使用 `compare` 和 `jump_if_greater` 从 5 倒数到 1。',
+  'function name(p1, p2): ... end': '定义 `double(x)` 并调用两次。打开调用栈和内存面板，观察栈帧如何创建和销毁！',
+  'call name(arg1, arg2)': '调用 `add_two(10, 25)` — 观察两个参数、返回地址和旧 FP 如何压入栈中！',
+  'local var_name, initial_val': '在函数栈帧内创建两个局部变量（`sq` 和 `result`），观察它们在 `return` 时自动清除。',
+  'return [value]': '演示满足条件时提前 `return` — 把返回值存入 `LAST_RESULT` 并干净地清理栈帧。',
+  'push val / pop reg': '将 10、20、30 压入栈中，并按后进先出（LIFO）顺序依次弹出 30、20、10！',
+  'allocate reg, size, "label"': '在堆上分配 3 个单元格，通过指针运算写入并读回数据，最后干净地释放内存块。',
+  'free ptr_reg': '分配两个堆块，释放第一个后再分配第三个，展示已释放的堆单元格会立即被复用！',
+  'print / println arg': '直接打印内存中的静态文本、行内字符串和寄存器数值，无需晦涩的系统调用号。',
+  'print_text / print_number / print_char': '对比将 65 按数字（`print_number`）与按 UNICODE 字符（`print_char`）输出的区别，并演示 `print_text`。',
+  'sleep seconds': '在指令之间平滑暂停，并在控制台显示实时倒计时进度条。',
+  'input dest / input_char dest': '在控制台提示输入一个数字和一个字符，用 ALU 把数字翻倍并打印两个结果！',
+  'input_text [addr] [, max_len]': '在静态数据区预留 16 格缓冲区，将你输入的名字直接写入内存并向你问好！',
+  'random reg, min, max': '模拟掷两颗 6 面骰子，并用 ALU 计算点数总和！',
+  'clear_screen / halt': '输出一条临时消息，等待半秒后用 `clear_screen` 清屏，输出新消息并用 `halt` 正常停止。',
+};

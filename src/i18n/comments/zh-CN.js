@@ -18,7 +18,7 @@ export default {
   "Open the Bits & Bytes Lab and watch Slot A's 8 switches!": '打开“比特与字节”面板，观察槽位 A 的 8 个开关！',
   "Text is JUST bytes too! 65 = 64 + 1 = 01000001 = 'A'": "文字其实也是字节！65 = 64 + 1 = 01000001 = 'A'",
   'All 8 bits ON: 128+64+32+16+8+4+2+1 = 255 (highest address in 256-byte RAM!)': '8 个比特全开：128+64+32+16+8+4+2+1 = 255（256 字节内存的最高地址！）',
-  "Solution: Byte 90 (01011010) is the ASCII letter 'Z'": "参考答案：字节 90 (01011010) 对应 ASCII 字母 'Z'",
+  "Solution: Byte 90 (01011010) is the UNICODE letter 'Z'": "参考答案：字节 90 (01011010) 对应 UNICODE 字母 'Z'",
 
   'Lesson 3: Memory Mailboxes (Static Data)': '第 3 课：内存信箱（静态数据）',
   'Words declared here get real numbered addresses starting at @0.': '这里声明的名称会获得从 @0 开始的真实编号地址。',
@@ -32,7 +32,7 @@ export default {
   "Reserve 16 empty mailboxes in Static Data to hold the user's name.": '在静态数据区预留 16 个空信箱用于存放用户姓名。',
   'Pauses and writes your text into [name]!': '暂停并把你输入的文字写入 [name]！',
   'Reads a number into Calculator Slot A': '读取一个数字存入计算器槽位 A',
-  'Reads 1 letter as its ASCII byte into Slot B': '读取 1 个字母并将其 ASCII 字节存入槽位 B',
+  'Reads 1 letter as its UNICODE code into Slot B': '读取 1 个字母并将其 UNICODE 编码存入槽位 B',
   'Solution: Interactive two-number adder': '参考答案：交互式两数相加器',
 
   'Lesson 5: Pointers Are Just Mailbox Numbers!': '第 5 课：指针只是内存信箱编号！',
@@ -105,7 +105,7 @@ export default {
   'Max 8-bit Signed number (01111111)': '8 位有符号最大值 (01111111)',
   'In 8-bit Signed, wraps to -128 (10000000)!': '在 8 位有符号模式下会回绕为 -128 (10000000)！',
   'Using a Static Data number variable': '使用静态数据数字变量',
-  'Static text is stored as ASCII bytes ending with 0': '静态文本以 0 结尾的 ASCII 字节序列存储',
+  'Static text is stored as UNICODE codes ending with 0': '静态文本以 0 结尾的 UNICODE 编码序列存储',
   'Static array in consecutive RAM cells': '连续内存格中的静态数组',
   'Reserve empty RAM cells and fill them yourself': '预留空内存格并手动填充',
   'Moving values with set / copy': '用 set / copy 移动或复制数值',

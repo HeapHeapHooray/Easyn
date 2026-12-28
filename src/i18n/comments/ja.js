@@ -18,7 +18,7 @@ export default {
   "Open the Bits & Bytes Lab and watch Slot A's 8 switches!": 'ビット＆バイトパネルを開いてスロット A の8個のスイッチを見よう！',
   "Text is JUST bytes too! 65 = 64 + 1 = 01000001 = 'A'": "文字も実はただのバイト！ 65 = 64 + 1 = 01000001 = 'A'",
   'All 8 bits ON: 128+64+32+16+8+4+2+1 = 255 (highest address in 256-byte RAM!)': '全8ビットON: 128+64+32+16+8+4+2+1 = 255（256バイトRAMの最大番地！）',
-  "Solution: Byte 90 (01011010) is the ASCII letter 'Z'": "解答例: バイト 90 (01011010) は ASCII 文字 'Z'",
+  "Solution: Byte 90 (01011010) is the UNICODE letter 'Z'": "解答例: バイト 90 (01011010) は UNICODE 文字 'Z'",
 
   'Lesson 3: Memory Mailboxes (Static Data)': 'レッスン3: メモリの郵便箱（静的データ）',
   'Words declared here get real numbered addresses starting at @0.': 'ここで宣言した名前には @0 から始まる実際の番地が割り当てられます。',
@@ -32,7 +32,7 @@ export default {
   "Reserve 16 empty mailboxes in Static Data to hold the user's name.": '名前を入れるために静的データに16個の空きセルを予約する。',
   'Pauses and writes your text into [name]!': '一時停止して入力したテキストを [name] に書き込む！',
   'Reads a number into Calculator Slot A': '数値を電卓スロット A に読み込む',
-  'Reads 1 letter as its ASCII byte into Slot B': '1文字を ASCII バイトとしてスロット B に読み込む',
+  'Reads 1 letter as its UNICODE code into Slot B': '1文字を UNICODE コードとしてスロット B に読み込む',
   'Solution: Interactive two-number adder': '解答例: 2つの数を足す対話プログラム',
 
   'Lesson 5: Pointers Are Just Mailbox Numbers!': 'レッスン5: ポインタはただの郵便箱番号！',
@@ -105,7 +105,7 @@ export default {
   'Max 8-bit Signed number (01111111)': '8ビット符号付きの最大値 (01111111)',
   'In 8-bit Signed, wraps to -128 (10000000)!': '8ビット符号付きでは -128 (10000000) に折り返す！',
   'Using a Static Data number variable': '静的データの数値変数を使う',
-  'Static text is stored as ASCII bytes ending with 0': '静的テキストは末尾 0 の ASCII バイト列として保存される',
+  'Static text is stored as UNICODE codes ending with 0': '静的テキストは末尾 0 の UNICODE コード列として保存される',
   'Static array in consecutive RAM cells': '連続した RAM セル上の静的配列',
   'Reserve empty RAM cells and fill them yourself': '空き RAM セルを予約して自分で書き込む',
   'Moving values with set / copy': 'set / copy で値を代入・コピーする',

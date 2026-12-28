@@ -10,7 +10,7 @@
  */
 
 import { ALU_REGISTER, GENERAL_REGISTERS, toHex, toPrintableChar } from '../engine/constants.js';
-import { t } from '../i18n/index.js';
+import { localizeRegister, t } from '../i18n/index.js';
 
 const SPECIAL_META = [
   { name: 'IP', labelKey: 'calc.ipLabel', prefix: '#' },
@@ -48,14 +48,16 @@ export class RegistersView {
       const ch = toPrintableChar(val);
       const hex = toHex(val, state.bitWidth);
 
+      const zoneShort = ptr ? t(`memory.cellZone.${ptr.kind}`) : '';
+      const zoneFull = ptr ? t(`vm.zone.${ptr.kind}`) : '';
       const ptrBadge = ptr
-        ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="Pointer to @${ptr.targetAddr} (${ptr.kind})">&#8599; @${ptr.targetAddr} ${ptr.kind}</span>`
+        ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="${t('calc.ptrBadgeTitle', { addr: ptr.targetAddr, zone: zoneFull })}">&#8599; @${ptr.targetAddr} ${zoneShort}</span>`
         : `<span class="reg-sub">${t('calc.slot', { reg })}</span>`;
 
       const valueHtml =
         this.editingReg === reg
           ? `<input class="reg-edit-input" data-reg="${reg}" type="number" value="${val}" />`
-          : `<button class="reg-value-btn" data-reg="${reg}" title="Click to edit Calculator Slot ${reg} live">${val}</button>`;
+          : `<button class="reg-value-btn" data-reg="${reg}" title="${t('calc.slotEditTitle', { reg })}">${val}</button>`;
 
       return `
         <div class="reg-card ${changed ? 'changed' : ''} ${ptr ? 'is-pointer' : ''}" data-reg-card="${reg}" id="reg-card-${reg}">
@@ -66,7 +68,7 @@ export class RegistersView {
           ${valueHtml}
           <div class="reg-meta">
             <span>${hex}</span>
-            <span>${ch ? `'${ch}'` : 'int'}</span>
+            <span>${ch ? `'${ch}'` : t('calc.intTag')}</span>
           </div>
         </div>
       `;
@@ -114,7 +116,11 @@ export class RegistersView {
         this.callbacks.onPointerHover({
           sourceId: `reg-card-${reg}`,
           targetAddr: ptr.targetAddr,
-          label: `Calculator Slot ${reg} holds pointer @${ptr.targetAddr} (${ptr.kind.toUpperCase()})`,
+          label: t('calc.regPtrTrace', {
+            reg,
+            addr: ptr.targetAddr,
+            zone: t(`vm.zone.${ptr.kind}`),
+          }),
         });
       });
       card.addEventListener('mouseleave', () => {
@@ -148,7 +154,7 @@ export class RegistersView {
             this.callbacks.onPointerHover({
               sourceId: `reg-card-${sReg}`,
               targetAddr: addr,
-              label: `${sReg} points to Stack address @${addr}`,
+              label: t('calc.spFpTrace', { reg: sReg, addr }),
             });
           });
           el.addEventListener('mouseleave', () => this.callbacks.onPointerHover(null));
@@ -166,32 +172,38 @@ export class RegistersView {
     this.flagsEl.innerHTML = FLAG_ORDER.map((flag) => {
       const lit = Boolean(state.flags[flag]);
       const extraCls = flag === 'OVERFLOW' ? 'flag-overflow' : '';
-      return `<span class="flag-led ${extraCls} ${lit ? 'lit' : ''}" title="Calculator Flag ${flag}: ${lit ? 'ON' : 'OFF'}">${flag}</span>`;
+      const flagLabel = t(`flag.${flag}`);
+      const stateLabel = lit ? t('flag.on') : t('flag.off');
+      const flagTitle = t('flag.title', { flag: flagLabel, state: stateLabel });
+      return `<span class="flag-led ${extraCls} ${lit ? 'lit' : ''}" title="${flagTitle}">${flagLabel}</span>`;
     }).join('');
   }
 
   _renderLastResult(state) {
     if (!this.aluResultEl) return;
     const reg = ALU_REGISTER;
+    const displayReg = localizeRegister(reg);
     const val = state.registers[reg];
     const changed = state.changedRegisters.includes(reg);
     const ptr = state.registerPointers[reg];
     const ch = toPrintableChar(val);
     const hex = toHex(val, state.bitWidth);
 
+    const zoneShort = ptr ? t(`memory.cellZone.${ptr.kind}`) : '';
+    const zoneFull = ptr ? t(`vm.zone.${ptr.kind}`) : '';
     const ptrBadge = ptr
-      ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="Pointer to @${ptr.targetAddr} (${ptr.kind})">&#8599; @${ptr.targetAddr} ${ptr.kind}</span>`
+      ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="${t('calc.ptrBadgeTitle', { addr: ptr.targetAddr, zone: zoneFull })}">&#8599; @${ptr.targetAddr} ${zoneShort}</span>`
       : `<span>${hex}${ch ? ` '${ch}'` : ''}</span>`;
 
     const valueHtml =
       this.editingReg === reg
         ? `<input class="alu-result-edit-input" data-reg="${reg}" type="number" value="${val}" />`
-        : `<button class="alu-result-val-btn" data-reg="${reg}" title="ALU output register — click to edit live">${val}</button>`;
+        : `<button class="alu-result-val-btn" data-reg="${reg}" title="${t('calc.aluEditTitle')}">${val}</button>`;
 
     this.aluResultEl.innerHTML = `
       <div class="alu-result-card ${changed ? 'changed' : ''} ${ptr ? 'is-pointer' : ''}" id="reg-card-${reg}">
         <div class="alu-result-left">
-          <span class="alu-result-name">${reg}</span>
+          <span class="alu-result-name">${displayReg}</span>
           <span class="alu-result-sub">${t('calc.aluScreen')} &bull; ${ptrBadge}</span>
         </div>
         ${valueHtml}
@@ -238,7 +250,11 @@ export class RegistersView {
         this.callbacks.onPointerHover({
           sourceId: `reg-card-${reg}`,
           targetAddr: ptr.targetAddr,
-          label: `${reg} holds pointer @${ptr.targetAddr} (${ptr.kind.toUpperCase()})`,
+          label: t('calc.aluPtrTrace', {
+            reg: displayReg,
+            addr: ptr.targetAddr,
+            zone: t(`vm.zone.${ptr.kind}`),
+          }),
         });
       });
       card.addEventListener('mouseleave', () => this.callbacks.onPointerHover(null));
