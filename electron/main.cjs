@@ -12,6 +12,8 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron')
 const fs = require('fs');
 const path = require('path');
 
+const REPO_URL = 'https://github.com/HeapHeapHooray/Easyn';
+
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
 
@@ -36,6 +38,14 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
+
+  // Open approved external links (e.g., GitHub repo) in the user's default browser
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith(REPO_URL)) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
 
   if (process.argv.includes('--dev')) {
     mainWindow.webContents.openDevTools({ mode: 'detach' });
@@ -146,6 +156,11 @@ function buildApplicationMenu() {
     {
       label: 'Help',
       submenu: [
+        {
+          label: 'GitHub Repository',
+          click: () => shell.openExternal(REPO_URL),
+        },
+        { type: 'separator' },
         {
           label: 'Open Documentation Folder',
           click: () => {

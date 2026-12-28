@@ -160,6 +160,7 @@ class EasynApp {
 
     this.referenceModal = new ReferenceModal({
       onInsertSnippet: (snippet) => this.editor.insertSnippet(snippet),
+      onLoadExample: ({ title, code, panels }) => this.loadGuideExample(title, code, panels),
     });
 
     this.bitsView = new BitsView({
@@ -433,6 +434,23 @@ class EasynApp {
     this.fileBadge.textContent = fileName;
     this.editor.setCode(content);
     this.compileAndReset();
+  }
+
+  loadGuideExample(title, code, recommendedPanels = []) {
+    this.pause();
+    const safeName = title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 24);
+    this._loadExternalProgram(`example_${safeName || 'demo'}.easyn`, code);
+    if (Array.isArray(recommendedPanels) && recommendedPanels.length > 0) {
+      for (const key of recommendedPanels) {
+        if (key in this.panels) this.panels[key] = true;
+      }
+      if (this.panels.heap) this.panels.memory = true;
+      this.applyPanelVisibility();
+    }
   }
 
   /* ------------------------------------------------------------------------ */

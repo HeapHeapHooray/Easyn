@@ -2,6 +2,10 @@
   <img src="assets/title_logo.png" alt="Easyn Logo" width="280" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/HeapHeapHooray/Easyn"><strong>github.com/HeapHeapHooray/Easyn</strong></a>
+</p>
+
 # Easyn Studio
 
 > **Learn programming the right way — from the ground up.**
