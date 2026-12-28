@@ -1,0 +1,29 @@
+{
+  "name": "easyn-studio",
+  "version": "1.0.0",
+  "description": "An interactive, visual Electron environment for learning programming from the ground up with Easyn — a beginner-friendly assembly-like language.",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node --test tests/engine.test.js",
+    "preview:web": "python3 -m http.server 8080 --directory src"
+  },
+  "keywords": [
+    "easyn",
+    "assembly",
+    "education",
+    "electron",
+    "pointers",
+    "stack",
+    "heap",
+    "debugger",
+    "visualizer"
+  ],
+  "author": "Easyn Project",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

@@ -1,0 +1,155 @@
+# Easyn Language Guide
+
+Easyn is an intentionally simple, readable, assembly-like language where **every instruction is a plain English word**. There are no cryptic abbreviations (`mov`, `jmp`, `jne`, `lea`) and no opaque interrupt numbers (`int 0x80`).
+
+---
+
+## 1. The Machine Model
+
+### Calculator Slots (Registers)
+| Register | Role |
+|---|---|
+| `A`, `B`, `C`, `D` | General-purpose Calculator Slots. Hold numbers, ASCII character codes, or memory addresses (pointers). |
+| `IP` | **Instruction Pointer** — Index of the next instruction to run. |
+| `SP` | **Stack Pointer** — Address of the current top of the Stack (starts at `256`, moves downward to `160`). |
+| `FP` | **Frame Pointer** — Base address of the currently active function's Stack Frame. |
+
+### Calculator Flags
+Updated by `compare` (and math instructions update `ZERO` / `NEGATIVE`):
+- `EQUAL`, `GREATER`, `LESS`, `ZERO`, `NEGATIVE`
+
+### Unified 256-Cell RAM (`@0` – `@255`)
+| Zone | Address Range | Size | Purpose |
+|---|---|---|---|
+| **Static Data** | `@0` – `@63` | 64 cells | `number`, `text`, `array`, `reserve` declarations |
+| **Heap** | `@64` – `@159` | 96 cells | Dynamic blocks created with `allocate` and released with `free` |
+| **Stack** | `@160` – `@255` | 96 cells | Function frames (args, return address, saved `FP`, locals) & `push`/`pop` |
+
+---
+
+## 2. Comments & Static Data Declarations
+
+Comments begin with `#` or `;` and run to the end of the line.
+
+Declare static memory at top-level (outside functions):
+
+```easyn
+number score = 100              # 1 cell storing 100
+text greeting = "Hello!"        # 7 cells: 'H','e','l','l','o','!',0
+array primes = [2, 3, 5, 7]     # 4 consecutive cells
+reserve input_buf, 16           # 16 zero-initialized cells
+```
+
+---
+
+## 3. Addresses vs. Values (Pointers)
+
+Understanding pointers comes down to one single rule:
+
+- **Without brackets** (`score`, `A`, `primes`): refers to the **address** (for static labels) or the **number stored in the register**.
+- **With brackets** (`[score]`, `[A]`, `[A + 2]`): means **"go to that mailbox address in RAM and look inside!"**
+
+```easyn
+array nums = [10, 20, 30]
+
+address A, nums      # A = 0  (A is now a pointer to nums[0])
+read B, [A]          # B = 10 (follow pointer A -> read cell @0)
+increment A          # A = 1  (pointer arithmetic! now points to @1)
+read C, [A]          # C = 20 (follow pointer A -> read cell @1)
+write [A + 1], 99    # Write 99 into cell @(1 + 1) = @2 (nums[2]!)
+```
+
+You can also use `&name` anywhere to explicitly take the memory address of a static variable, parameter, or stack `local`.
+
+---
+
+## 4. Instruction Reference
+
+### Data Movement & Memory
+| Instruction | Description | Example |
+|---|---|---|
+| `set dest, src` | Store `src` into register, local, or `[memory]`. (`copy` is an alias.) | `set A, 42` / `set [A], B` |
+| `read reg, [addr]` | Explicitly read a RAM cell into a register. | `read B, [score]` |
+| `write [addr], val` | Explicitly write a value into a RAM cell. | `write [A + 1], 50` |
+| `address reg, target` | Put the memory address of `target` into `reg`. | `address A, nums` |
+| `swap reg1, reg2` | Exchange the values (and pointer tags) of two registers. | `swap A, B` |
+
+### Calculator Math (ALU)
+| Instruction | Description | Example |
+|---|---|---|
+| `add dest, val` | `dest = dest + val` (supports pointer arithmetic!) | `add A, B` |
+| `subtract dest, val` | `dest = dest - val` | `subtract A, 5` |
+| `multiply dest, val` | `dest = dest * val` | `multiply A, 3` |
+| `divide dest, val` | Integer division `trunc(dest / val)` | `divide A, 2` |
+| `modulo dest, val` | Remainder `dest % val` | `modulo A, 10` |
+| `increment dest` | `dest = dest + 1` | `increment A` |
+| `decrement dest` | `dest = dest - 1` | `decrement C` |
+| `negate dest` | `dest = -dest` | `negate A` |
+
+### Comparisons & Flow Control
+Define jump targets with `label_name:`.
+
+| Instruction | Description |
+|---|---|
+| `compare left, right` | Compare two values and update the Calculator Flags. |
+| `jump label` | Unconditional jump to `label:`. |
+| `jump_if_equal label` | Jump if `EQUAL` flag is ON. |
+| `jump_if_not_equal label` | Jump if `EQUAL` flag is OFF. |
+| `jump_if_greater label` | Jump if `GREATER` flag is ON. |
+| `jump_if_greater_or_equal label` | Jump if `GREATER` or `EQUAL` is ON. |
+| `jump_if_less label` | Jump if `LESS` flag is ON. |
+| `jump_if_less_or_equal label` | Jump if `LESS` or `EQUAL` is ON. |
+| `jump_if_zero label` | Jump if `ZERO` flag is ON. |
+| `jump_if_not_zero label` | Jump if `ZERO` flag is OFF. |
+
+### Functions & The Stack
+Functions may be defined anywhere in the file (top or bottom).
+
+```easyn
+function add_pair(x, y):
+    local total, x
+    add total, y
+    return total
+end
+```
+
+What happens on `call add_pair(4, 6)` — completely visible on the real Stack:
+1. Arguments are pushed onto the Stack (`y = 6`, then `x = 4`) so `x` sits at `[FP + 2]` and `y` at `[FP + 3]`.
+2. The **Return Address** (`IP + 1`) is pushed onto the Stack.
+3. The caller's **`FP`** is pushed onto the Stack.
+4. `FP` is set equal to `SP`.
+5. `local total, x` pushes a cell below `FP` (`[FP - 1]`).
+6. `return total` puts `total` in Slot `A`, resets `SP = FP` (discarding locals), pops saved `FP`, pops Return Address into `IP`, and cleans up arguments!
+
+| Instruction | Description |
+|---|---|
+| `function name(p1, p2): ... end` | Define a function with 0 or more stack-backed parameters. |
+| `call name(a1, a2)` / `call name` | Push args, return address, and saved FP; jump into `name`. |
+| `local name, initial_val` | Push a named local variable into the active Stack Frame. |
+| `return` / `return val` | Optionally set `A = val`, unwind the Stack Frame, and return to caller. |
+| `push val` | Push a value onto the top of the Stack (`SP` decrements by 1). |
+| `pop reg` | Pop the top of the Stack into `reg` (`SP` increments by 1). |
+
+### The Heap (Dynamic Memory)
+| Instruction | Description | Example |
+|---|---|---|
+| `allocate reg, size` | Reserve `size` contiguous Heap cells; store starting pointer in `reg`. | `allocate A, 4` |
+| `allocate reg, size, "label"` | Same as above with a friendly label shown in the Heap Inspector. | `allocate A, 4, "scores"` |
+| `free ptr` | Free the Heap block starting at `ptr`. Detects double-free and invalid addresses. | `free A` |
+
+If the program halts while Heap blocks are still allocated, Easyn prints an educational **Memory Leak Tip** in the Console.
+
+### External Procedures (Plain Words — No `int 0x80`!)
+| Instruction | Description | Example |
+|---|---|---|
+| `print arg` | Print text from `[addr]`, `"string"`, or number/register. | `print [greeting]` |
+| `println [arg]` | Same as `print`, followed by a newline. | `println A` |
+| `print_text [addr]` | Always print null-terminated ASCII text starting at `addr`. | `print_text [A]` |
+| `print_number val` | Always print `val` as a number. | `print_number [score]` |
+| `print_char val` | Print a single ASCII character (`65` → `'A'`). | `print_char 65` |
+| `sleep seconds` | Pause execution for `seconds` (accepts decimals, registers, or `[addr]`). | `sleep 0.5` |
+| `input reg` | Prompt the user for a number in the Console and store in `reg`. | `input A` |
+| `input_text [addr], max_len` | Prompt the user for text and write it null-terminated at `addr`. | `input_text [buf], 16` |
+| `random reg, min, max` | Put a random integer in `[min, max]` into `reg`. | `random A, 1, 6` |
+| `clear_screen` | Clear the Console output. | `clear_screen` |
+| `halt` / `stop` | Stop program execution cleanly. | `halt` |

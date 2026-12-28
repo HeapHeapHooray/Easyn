@@ -1,0 +1,30 @@
+# Example 03: Functions & Stack Frame Observation
+# Step through and watch the Stack (@255 downward) and Call Stack Inspector!
+
+println "Starting main..."
+call square_sum(3, 4)
+
+print "3^2 + 4^2 = "
+println A
+halt
+
+function square(n):
+    set A, n
+    multiply A, n
+    return A
+end
+
+function square_sum(x, y):
+    local x_sq, 0
+    local y_sq, 0
+
+    call square(x)
+    set x_sq, A
+
+    call square(y)
+    set y_sq, A
+
+    set A, x_sq
+    add A, y_sq
+    return A
+end

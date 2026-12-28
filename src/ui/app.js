@@ -1,0 +1,575 @@
+/**
+ * @file src/ui/app.js
+ * @description Main UI Controller for Easyn Studio.
+ *
+ * Orchestrates:
+ *  - Re-assembling code on edits (debounced) & syncing with the EasynVM.
+ *  - Run / Pause loop, Step Forward, Step Backward (Time-Travel), & History Scrubber.
+ *  - Sleep countdown timers & interactive Console Input resumption.
+ *  - Cross-panel Pointer Tracing (Registers -> RAM, Stack Frames -> RAM, RAM -> RAM).
+ *  - Guided Curriculum switching & native Electron Open/Save `.easyn` file dialogs
+ *    (with graceful browser fallback when running outside Electron!).
+ */
+
+import { EasynVM, parseProgram } from '../engine/index.js';
+import { CURRICULUM, SCRATCHPAD_TEMPLATE } from '../lessons/curriculum.js';
+import { CodeEditorView } from './editor.js';
+import { RegistersView } from './registersView.js';
+import { StackView } from './stackView.js';
+import { MemoryView } from './memoryView.js';
+import { ConsoleView } from './consoleView.js';
+import { ReferenceModal } from './referenceModal.js';
+
+class EasynApp {
+  constructor() {
+    this.vm = new EasynVM();
+    this.isRunning = false;
+    this.runTimer = null;
+    this.sleepInterval = null;
+    this.compileTimer = null;
+    this.currentLesson = CURRICULUM[0];
+    this.currentFileName = 'lesson_1.easyn';
+    this.hasCompileErrors = false;
+
+    // DOM elements
+    this.lessonSelect = document.getElementById('lesson-select');
+    this.fileBadge = document.getElementById('file-badge');
+    this.statusPill = document.getElementById('status-pill');
+    this.narrationEl = document.getElementById('narration-text');
+    this.historySlider = document.getElementById('history-slider');
+    this.historyLabel = document.getElementById('history-label');
+    this.speedSlider = document.getElementById('speed-slider');
+    this.speedLabel = document.getElementById('speed-label');
+
+    this.btnRun = document.getElementById('btn-run');
+    this.btnStepForward = document.getElementById('btn-step-forward');
+    this.btnStepBack = document.getElementById('btn-step-back');
+    this.btnReset = document.getElementById('btn-reset');
+
+    // Lesson card elements
+    this.lessonCard = document.getElementById('lesson-card');
+    this.lessonCardBody = document.getElementById('lesson-card-body');
+    this.lessonTitle = document.getElementById('lesson-title');
+    this.lessonConcept = document.getElementById('lesson-concept');
+    this.lessonSummary = document.getElementById('lesson-summary');
+    this.lessonWatch = document.getElementById('lesson-watch');
+    this.lessonChallenge = document.getElementById('lesson-challenge');
+    this.btnLessonToggle = document.getElementById('btn-lesson-toggle');
+
+    // Initialize modular views
+    this.editor = new CodeEditorView({
+      onChange: () => this._scheduleCompile(),
+      onToggleBreakpoint: () => {},
+    });
+
+    this.memoryView = new MemoryView({
+      onEditCell: (addr, val) => {
+        this.pause();
+        this.vm.editMemoryCell(addr, val);
+        this.renderAll();
+      },
+      onPointerHover: (info) => this.memoryView.setPointerHover(info),
+    });
+
+    this.registersView = new RegistersView({
+      onEditRegister: (reg, val) => {
+        this.pause();
+        this.vm.editRegister(reg, val);
+        this.renderAll();
+      },
+      onPointerHover: (info) => this.memoryView.setPointerHover(info),
+    });
+
+    this.stackView = new StackView({
+      onSpotlightAddress: (addr, sourceId, label) => {
+        this.memoryView.revealAddress(addr, sourceId, label);
+      },
+      onClearSpotlight: () => this.memoryView.setPointerHover(null),
+    });
+
+    this.consoleView = new ConsoleView({
+      onSubmitInput: (text) => this._handleConsoleInput(text),
+      onSkipSleep: () => this._finishSleep(true),
+      onClear: () => {
+        if (this.vm.state) {
+          this.vm.state.consoleOutput = [];
+          this.consoleView.render(this.vm.state);
+        }
+      },
+    });
+
+    this.referenceModal = new ReferenceModal({
+      onInsertSnippet: (snippet) => this.editor.insertSnippet(snippet),
+    });
+
+    this._populateLessons();
+    this._bindControls();
+    this._bindKeyboardAndDesktop();
+
+    // Load Lesson 1 on startup
+    this.loadLesson(CURRICULUM[0].id);
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Lesson & File Management                                                 */
+  /* ------------------------------------------------------------------------ */
+
+  _populateLessons() {
+    const opts = CURRICULUM.map(
+      (l) => `<option value="${l.id}">${l.title}</option>`
+    );
+    opts.push('<option value="scratchpad">Scratchpad (Blank Canvas)</option>');
+    this.lessonSelect.innerHTML = opts.join('');
+  }
+
+  loadLesson(lessonId) {
+    this.pause();
+    if (lessonId === 'scratchpad') {
+      this.currentLesson = null;
+      this.currentFileName = 'scratchpad.easyn';
+      this.lessonCard.classList.add('hidden');
+      this.editor.setCode(SCRATCHPAD_TEMPLATE);
+      this.fileBadge.textContent = this.currentFileName;
+      this.compileAndReset();
+      return;
+    }
+
+    const lesson = CURRICULUM.find((l) => l.id === lessonId) || CURRICULUM[0];
+    this.currentLesson = lesson;
+    this.currentFileName = `${lesson.id}.easyn`;
+    this.lessonSelect.value = lesson.id;
+
+    this.lessonCard.classList.remove('hidden');
+    this.lessonConcept.textContent = lesson.concept;
+    this.lessonTitle.textContent = lesson.title;
+    this.lessonSummary.textContent = lesson.summary;
+    this.lessonWatch.innerHTML = `<strong>What to watch:</strong> ${lesson.whatToWatch}`;
+    this.lessonChallenge.textContent = lesson.challenge;
+
+    this.fileBadge.textContent = this.currentFileName;
+    this.editor.setCode(lesson.code);
+    this.compileAndReset();
+  }
+
+  async openFile() {
+    this.pause();
+    if (window.easynDesktop?.openFile) {
+      const res = await window.easynDesktop.openFile();
+      if (!res.canceled && res.content !== undefined) {
+        this._loadExternalProgram(res.fileName || 'program.easyn', res.content);
+      }
+      return;
+    }
+
+    // Browser preview fallback using a temporary file input
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = '.easyn,.txt';
+    picker.onchange = async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      const content = await file.text();
+      this._loadExternalProgram(file.name, content);
+    };
+    picker.click();
+  }
+
+  async saveFile() {
+    const content = this.editor.getCode();
+    if (window.easynDesktop?.saveFile) {
+      const res = await window.easynDesktop.saveFile(content, this.currentFileName);
+      if (!res.canceled && res.fileName) {
+        this.currentFileName = res.fileName;
+        this.fileBadge.textContent = res.fileName;
+      }
+      return;
+    }
+
+    // Browser preview fallback using Blob download
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = this.currentFileName;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  _loadExternalProgram(fileName, content) {
+    this.currentLesson = null;
+    this.currentFileName = fileName;
+    this.lessonSelect.value = 'scratchpad';
+    this.lessonCard.classList.add('hidden');
+    this.fileBadge.textContent = fileName;
+    this.editor.setCode(content);
+    this.compileAndReset();
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Compilation & Execution Controls                                         */
+  /* ------------------------------------------------------------------------ */
+
+  _scheduleCompile() {
+    clearTimeout(this.compileTimer);
+    this.compileTimer = setTimeout(() => {
+      this.pause();
+      this.compileAndReset();
+    }, 260);
+  }
+
+  compileAndReset() {
+    this._clearSleepTimer();
+    const source = this.editor.getCode();
+    const parsed = parseProgram(source);
+
+    if (!parsed.ok) {
+      this.hasCompileErrors = true;
+      this.editor.setErrors(parsed.errors);
+      this.statusPill.textContent = 'SYNTAX ERROR';
+      this.statusPill.className = 'status-pill status-error';
+      this.narrationEl.textContent = `Line ${parsed.errors[0].line}: ${parsed.errors[0].message}`;
+      this._updateControlButtons();
+      return false;
+    }
+
+    this.hasCompileErrors = false;
+    this.editor.setErrors([]);
+    this.vm.load(parsed.program);
+    this.renderAll();
+    return true;
+  }
+
+  stepForward() {
+    if (this.hasCompileErrors) return;
+    if (!this.vm.state) this.compileAndReset();
+    if (this.vm.state.status === 'waiting_sleep') {
+      this._finishSleep(false);
+      return;
+    }
+    if (this.vm.state.status === 'waiting_input') {
+      this.consoleView.inputField.focus();
+      return;
+    }
+    if (this.vm.state.status === 'halted' || this.vm.state.status === 'error') {
+      return;
+    }
+
+    this.vm.step();
+    this.renderAll();
+
+    if (this.vm.state.status === 'waiting_sleep') {
+      this._beginSleepTimer();
+    }
+  }
+
+  stepBack() {
+    this.pause();
+    this._clearSleepTimer();
+    if (this.vm.stepBack()) {
+      this.renderAll();
+    }
+  }
+
+  toggleRun() {
+    if (this.hasCompileErrors) return;
+    if (this.isRunning) {
+      this.pause();
+      return;
+    }
+
+    // If program already finished, auto-reset before running again
+    if (this.vm.state && (this.vm.state.status === 'halted' || this.vm.state.status === 'error')) {
+      this.compileAndReset();
+    }
+
+    this.isRunning = true;
+    this._updateControlButtons();
+    this._scheduleNextRunTick();
+  }
+
+  pause() {
+    this.isRunning = false;
+    clearTimeout(this.runTimer);
+    this.runTimer = null;
+    this._updateControlButtons();
+  }
+
+  _getStepDelayMs() {
+    const val = Number(this.speedSlider.value);
+    // Slider 1..10 maps to 1/s, 2/s, 3/s, 4/s, 6/s, 10/s, 15/s, 25/s, 50/s, Max
+    const rates = [1, 1, 2, 3, 4, 6, 10, 15, 25, 50, 120];
+    const rate = rates[val] || 4;
+    return Math.round(1000 / rate);
+  }
+
+  _scheduleNextRunTick() {
+    if (!this.isRunning) return;
+    clearTimeout(this.runTimer);
+
+    this.runTimer = setTimeout(() => {
+      if (!this.isRunning) return;
+
+      const nextInst = this.vm.getNextInstruction();
+      // Pause cleanly if we hit a user breakpoint (unless we're already stepping off it)
+      if (
+        nextInst &&
+        this.editor.breakpoints.has(nextInst.line) &&
+        this.vm.state.lastInstructionLine !== nextInst.line
+      ) {
+        this.pause();
+        this.vm.state.narration = `Paused at Breakpoint on line ${nextInst.line}. Press Step or Run to continue.`;
+        this.renderAll();
+        return;
+      }
+
+      this.vm.step();
+      this.renderAll();
+
+      const st = this.vm.state.status;
+      if (st === 'halted' || st === 'error') {
+        this.pause();
+      } else if (st === 'waiting_sleep') {
+        this._beginSleepTimer();
+      } else if (st === 'waiting_input') {
+        // Wait for user input; keep `isRunning` true so it resumes after submission!
+        this._updateControlButtons();
+      } else {
+        this._scheduleNextRunTick();
+      }
+    }, this._getStepDelayMs());
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Async External Procedures (`sleep`, `input`)                             */
+  /* ------------------------------------------------------------------------ */
+
+  _beginSleepTimer() {
+    this._clearSleepTimer();
+    const wait = this.vm.state?.waitingFor;
+    if (!wait || wait.type !== 'sleep') return;
+
+    const totalMs = Math.max(0, wait.seconds * 1000);
+    const startTime = performance.now();
+
+    if (totalMs === 0) {
+      this._finishSleep(this.isRunning);
+      return;
+    }
+
+    this.consoleView.updateSleepProgress(0, wait.seconds);
+    this.sleepInterval = setInterval(() => {
+      const elapsedMs = performance.now() - startTime;
+      this.consoleView.updateSleepProgress(elapsedMs / 1000, wait.seconds);
+      if (elapsedMs >= totalMs) {
+        this._finishSleep(this.isRunning);
+      }
+    }, 40);
+  }
+
+  _finishSleep(resumeIfRunning) {
+    this._clearSleepTimer();
+    if (this.vm.state?.status === 'waiting_sleep') {
+      this.vm.completeSleep();
+      this.renderAll();
+      if (resumeIfRunning && this.isRunning) {
+        this._scheduleNextRunTick();
+      }
+    }
+  }
+
+  _clearSleepTimer() {
+    if (this.sleepInterval) {
+      clearInterval(this.sleepInterval);
+      this.sleepInterval = null;
+    }
+  }
+
+  _handleConsoleInput(rawText) {
+    const res = this.vm.submitInput(rawText);
+    if (res.ok) {
+      this.renderAll();
+      if (this.isRunning) {
+        this._scheduleNextRunTick();
+      }
+    }
+    return res;
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Rendering & UI Binding                                                   */
+  /* ------------------------------------------------------------------------ */
+
+  renderAll() {
+    const state = this.vm.state;
+    if (!state) return;
+
+    // 1. Status Pill & Narrator
+    const statusLabelMap = {
+      ready: this.isRunning ? 'RUNNING' : 'READY',
+      running: 'RUNNING',
+      waiting_sleep: 'SLEEPING',
+      waiting_input: 'WAITING FOR INPUT',
+      halted: 'FINISHED',
+      error: 'RUNTIME ERROR',
+    };
+    const pillClass = this.isRunning && state.status === 'ready' ? 'running' : state.status;
+    this.statusPill.textContent = statusLabelMap[state.status] || state.status.toUpperCase();
+    this.statusPill.className = `status-pill status-${pillClass}`;
+    this.narrationEl.textContent = state.narration;
+
+    // 2. Time-Travel History Slider
+    const maxStep = Math.max(0, this.vm.history.length - 1);
+    this.historySlider.max = String(maxStep);
+    this.historySlider.value = String(this.vm.historyIndex);
+    this.historyLabel.textContent = `Step ${this.vm.historyIndex} / ${maxStep}`;
+
+    // 3. Editor active/last line highlighting
+    const nextInst = this.vm.getNextInstruction();
+    this.editor.setExecutionLines(nextInst ? nextInst.line : null, state.lastInstructionLine);
+
+    // 4. Panels
+    this.registersView.render(state);
+    this.stackView.render(state);
+    this.memoryView.render(state);
+    this.consoleView.render(state);
+    this._updateControlButtons();
+  }
+
+  _updateControlButtons() {
+    const st = this.vm.state?.status;
+    const blocked = this.hasCompileErrors;
+
+    this.btnRun.disabled = blocked;
+    this.btnRun.classList.toggle('running', this.isRunning);
+    this.btnRun.innerHTML = this.isRunning
+      ? '<span class="icon">&#9208;</span> Pause'
+      : '<span class="icon">&#9654;</span> Run';
+
+    this.btnStepForward.disabled =
+      blocked || st === 'halted' || st === 'error' || st === 'waiting_input';
+
+    this.btnStepBack.disabled = blocked || this.vm.historyIndex <= 0;
+  }
+
+  _bindControls() {
+    this.lessonSelect.addEventListener('change', () => {
+      this.loadLesson(this.lessonSelect.value);
+    });
+
+    this.btnRun.addEventListener('click', () => this.toggleRun());
+    this.btnStepForward.addEventListener('click', () => {
+      this.pause();
+      this.stepForward();
+    });
+    this.btnStepBack.addEventListener('click', () => this.stepBack());
+    this.btnReset.addEventListener('click', () => {
+      this.pause();
+      this.compileAndReset();
+    });
+
+    document.getElementById('btn-open-file').addEventListener('click', () => this.openFile());
+    document.getElementById('btn-save-file').addEventListener('click', () => this.saveFile());
+    document.getElementById('btn-reference').addEventListener('click', () => this.referenceModal.toggle());
+
+    // Lesson card buttons
+    document.getElementById('btn-lesson-solution').addEventListener('click', () => {
+      if (!this.currentLesson) return;
+      this.pause();
+      this.editor.setCode(this.currentLesson.solution);
+      this.compileAndReset();
+    });
+    document.getElementById('btn-lesson-reset').addEventListener('click', () => {
+      if (!this.currentLesson) return;
+      this.pause();
+      this.editor.setCode(this.currentLesson.code);
+      this.compileAndReset();
+    });
+    this.btnLessonToggle.addEventListener('click', () => {
+      const collapsed = this.lessonCardBody.classList.toggle('hidden');
+      this.btnLessonToggle.textContent = collapsed ? 'Show' : 'Hide';
+    });
+
+    // Speed slider readout
+    const updateSpeedLabel = () => {
+      const rates = ['1/s', '1/s', '2/s', '3/s', '4/s', '6/s', '10/s', '15/s', '25/s', '50/s', 'Max'];
+      this.speedLabel.textContent = rates[Number(this.speedSlider.value)] || '4/s';
+    };
+    this.speedSlider.addEventListener('input', updateSpeedLabel);
+    updateSpeedLabel();
+
+    // Time-travel scrubber
+    this.historySlider.addEventListener('input', () => {
+      this.pause();
+      this._clearSleepTimer();
+      const idx = Number(this.historySlider.value);
+      if (this.vm.jumpToStep(idx)) {
+        this.renderAll();
+      }
+    });
+  }
+
+  _bindKeyboardAndDesktop() {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        this.referenceModal.toggle();
+      } else if (e.key === 'Escape') {
+        this.referenceModal.close();
+      } else if (e.key === 'F5') {
+        e.preventDefault();
+        this.toggleRun();
+      } else if (e.key === 'F10' && e.shiftKey) {
+        e.preventDefault();
+        this.stepBack();
+      } else if (e.key === 'F10') {
+        e.preventDefault();
+        this.pause();
+        this.stepForward();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        this.saveFile();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+        e.preventDefault();
+        this.openFile();
+      }
+    });
+
+    // Electron native menu actions
+    if (window.easynDesktop?.onMenuAction) {
+      window.easynDesktop.onMenuAction(({ action }) => {
+        switch (action) {
+          case 'new-file':
+            this.loadLesson('scratchpad');
+            break;
+          case 'open-file':
+            this.openFile();
+            break;
+          case 'save-file':
+            this.saveFile();
+            break;
+          case 'toggle-run':
+            this.toggleRun();
+            break;
+          case 'step-forward':
+            this.pause();
+            this.stepForward();
+            break;
+          case 'step-back':
+            this.stepBack();
+            break;
+          case 'reset':
+            this.pause();
+            this.compileAndReset();
+            break;
+          case 'toggle-reference':
+            this.referenceModal.toggle();
+            break;
+        }
+      });
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.__easynApp = new EasynApp();
+});

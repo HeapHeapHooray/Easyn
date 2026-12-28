@@ -1,0 +1,23 @@
+# Example 04: Recursive Factorial on the Stack
+# Observe how each recursive call creates its own Stack Frame!
+
+println "Calculating factorial(5)..."
+call factorial(5)
+
+print "5! = "
+println A
+halt
+
+function factorial(n):
+    compare n, 1
+    jump_if_greater compute
+    return 1
+
+compute:
+    local saved_n, n
+    set B, n
+    decrement B
+    call factorial(B)
+    multiply A, saved_n
+    return A
+end

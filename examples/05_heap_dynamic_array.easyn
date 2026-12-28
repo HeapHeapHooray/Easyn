@@ -1,0 +1,30 @@
+# Example 05: Dynamic Heap Allocation & Reuse
+# Allocate two blocks, free the first one, and allocate a third to see Heap reuse!
+
+allocate A, 4, "first"
+write [A], 11
+write [A + 1], 22
+write [A + 2], 33
+write [A + 3], 44
+
+allocate B, 3, "second"
+write [B], 99
+
+println "Allocated 'first' and 'second' on the Heap."
+sleep 0.5
+
+free A
+println "Freed 'first' — notice its cells are now available again!"
+sleep 0.5
+
+allocate C, 2, "reused"
+write [C], 555
+write [C + 1], 777
+
+print "Reused block starts at @"
+println C
+
+free B
+free C
+println "All Heap blocks cleanly freed!"
+halt

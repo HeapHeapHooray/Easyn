@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
+  />
+  <title>Easyn Studio — Learn Programming From the Ground Up</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ======================== TOP TOOLBAR ======================== -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-logo" aria-hidden="true">E</div>
+        <div class="brand-text">
+          <h1>EASYN <span class="brand-tag">STUDIO</span></h1>
+          <span class="brand-sub">Calculator &bull; Pointers &bull; Stack &bull; Heap</span>
+        </div>
+      </div>
+
+      <div class="topbar-lesson">
+        <label for="lesson-select" class="sr-only">Choose Lesson</label>
+        <select id="lesson-select" class="select-input" title="Choose a guided lesson or scratchpad"></select>
+        <button id="btn-open-file" class="btn btn-ghost btn-sm" title="Open .easyn file (Ctrl+O)">Open</button>
+        <button id="btn-save-file" class="btn btn-ghost btn-sm" title="Save .easyn file (Ctrl+S)">Save</button>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="btn-step-back" class="btn btn-secondary" title="Step Backward — Time Travel (Shift+F10)">
+          <span class="icon">&#9194;</span> Back
+        </button>
+        <button id="btn-run" class="btn btn-primary" title="Run / Pause (F5)">
+          <span class="icon">&#9654;</span> Run
+        </button>
+        <button id="btn-step-forward" class="btn btn-secondary" title="Step Forward (F10)">
+          Step <span class="icon">&#9193;</span>
+        </button>
+        <button id="btn-reset" class="btn btn-ghost" title="Reset & Re-assemble (Ctrl+R)">
+          <span class="icon">&#8635;</span> Reset
+        </button>
+
+        <div class="speed-control" title="Execution speed (instructions per second)">
+          <label for="speed-slider">Speed</label>
+          <input id="speed-slider" type="range" min="1" max="10" value="4" />
+          <span id="speed-label">4/s</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-reference" class="btn btn-accent btn-sm" title="Open Language Reference (F1)">
+          ? Language Guide
+        </button>
+      </div>
+    </header>
+
+    <!-- =================== LIVE NARRATOR & TIMELINE =================== -->
+    <section class="narrator-bar" aria-live="polite">
+      <div class="narrator-main">
+        <span id="status-pill" class="status-pill status-ready">READY</span>
+        <p id="narration-text" class="narration-text">
+          Press <strong>Step</strong> to execute one instruction at a time, or click any Register or Memory cell to edit it live!
+        </p>
+      </div>
+
+      <div class="timeline-scrubber" title="Time-travel to any executed step">
+        <span class="timeline-label">Time Travel</span>
+        <input id="history-slider" type="range" min="0" max="0" value="0" />
+        <span id="history-label" class="mono">Step 0 / 0</span>
+      </div>
+    </section>
+
+    <!-- =================== MAIN 3-COLUMN WORKSPACE =================== -->
+    <main class="workspace" id="workspace">
+      <!-- SVG overlay used to draw live pointer arrows from Registers -> Memory or Memory -> Memory -->
+      <svg id="pointer-overlay" class="pointer-overlay" aria-hidden="true"></svg>
+
+      <!-- COLUMN 1: LESSON CARD + CODE EDITOR + CONSOLE -->
+      <section class="pane pane-left">
+        <!-- Collapsible Lesson Guide -->
+        <div id="lesson-card" class="lesson-card">
+          <div class="lesson-card-header">
+            <div>
+              <span id="lesson-concept" class="badge badge-data">Concept</span>
+              <h2 id="lesson-title">Lesson Title</h2>
+            </div>
+            <div class="lesson-card-actions">
+              <button id="btn-lesson-solution" class="btn btn-ghost btn-xs" title="Load challenge solution">Solution</button>
+              <button id="btn-lesson-reset" class="btn btn-ghost btn-xs" title="Restore starter code">Starter</button>
+              <button id="btn-lesson-toggle" class="btn btn-ghost btn-xs" title="Collapse/Expand guide">Hide</button>
+            </div>
+          </div>
+          <div id="lesson-card-body" class="lesson-card-body">
+            <p id="lesson-summary"></p>
+            <p id="lesson-watch" class="lesson-tip"></p>
+            <p id="lesson-challenge" class="lesson-challenge"></p>
+          </div>
+        </div>
+
+        <!-- Interactive Code Editor -->
+        <div class="panel editor-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-emerald"></span>
+              <h3>Program Code</h3>
+              <span id="file-badge" class="muted-tag">unsaved</span>
+            </div>
+            <span class="panel-hint">Click line numbers to toggle breakpoints</span>
+          </div>
+
+          <div id="parse-errors" class="parse-errors hidden" role="alert"></div>
+
+          <div class="editor-container" id="editor-container">
+            <div class="editor-gutter" id="editor-gutter" aria-hidden="true"></div>
+            <div class="editor-code-wrap">
+              <pre class="editor-highlight" id="editor-highlight" aria-hidden="true"></pre>
+              <textarea
+                id="code-editor"
+                class="editor-textarea"
+                spellcheck="false"
+                autocapitalize="off"
+                autocomplete="off"
+                autocorrect="off"
+                aria-label="Easyn Program Editor"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Console (print, input, sleep) -->
+        <div class="panel console-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-sky"></span>
+              <h3>Interactive Console</h3>
+            </div>
+            <button id="btn-clear-console" class="btn btn-ghost btn-xs">Clear</button>
+          </div>
+
+          <div id="sleep-banner" class="sleep-banner hidden">
+            <div class="sleep-info">
+              <span id="sleep-text">Sleeping...</span>
+              <button id="btn-skip-sleep" class="btn btn-ghost btn-xs">Skip Wait</button>
+            </div>
+            <div class="sleep-track"><div id="sleep-progress" class="sleep-progress"></div></div>
+          </div>
+
+          <div id="console-output" class="console-output mono"></div>
+
+          <form id="console-input-form" class="console-input-form hidden">
+            <label id="console-input-prompt" for="console-input-field" class="console-prompt"></label>
+            <div class="console-input-row">
+              <input id="console-input-field" type="text" class="text-input mono" autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm">Send</button>
+            </div>
+            <span id="console-input-error" class="input-error hidden"></span>
+          </form>
+        </div>
+      </section>
+
+      <!-- COLUMN 2: CALCULATOR SLOTS (REGISTERS) + ALU + CALL STACK -->
+      <section class="pane pane-middle">
+        <!-- Calculator / CPU Panel -->
+        <div class="panel registers-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-emerald"></span>
+              <h3>CPU &amp; Calculator Slots</h3>
+            </div>
+            <span class="panel-hint">Click any A–D value to edit live</span>
+          </div>
+
+          <div id="registers-grid" class="registers-grid"></div>
+
+          <div class="special-registers-row" id="special-registers-row"></div>
+
+          <!-- Calculator ALU + Flags -->
+          <div class="alu-box">
+            <div class="alu-header">
+              <span class="alu-title">Calculator ALU &amp; Flags</span>
+              <span id="alu-expression" class="alu-expression mono">Idle — ready for math or compare</span>
+            </div>
+            <div id="flags-strip" class="flags-strip"></div>
+          </div>
+        </div>
+
+        <!-- Call Stack & Stack Frame Inspector -->
+        <div class="panel stack-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-violet"></span>
+              <h3>Call Stack &amp; Frame Inspector</h3>
+            </div>
+            <span id="stack-depth-badge" class="badge badge-stack">1 Frame</span>
+          </div>
+
+          <div id="stack-frames-list" class="stack-frames-list"></div>
+
+          <div class="stack-feed-wrap">
+            <div class="subpanel-title">How the Stack Changed (Latest First)</div>
+            <ul id="stack-events-feed" class="stack-events-feed mono"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 3: UNIFIED RAM MEMORY MAP + POINTERS + HEAP -->
+      <section class="pane pane-right">
+        <div class="panel memory-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-amber"></span>
+              <h3>Live RAM Memory Map <span class="muted-tag">@0–@255</span></h3>
+            </div>
+            <div class="memory-toolbar">
+              <label class="toggle-chip" title="Draw SVG arrows for all active pointers">
+                <input id="toggle-pointer-arrows" type="checkbox" checked />
+                <span>Pointer Arrows</span>
+              </label>
+              <select id="memory-format" class="select-input select-xs" title="Memory value display format">
+                <option value="dec">Dec + Char</option>
+                <option value="hex">Hex</option>
+                <option value="ascii">ASCII</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Proportional RAM Zone Legend & Usage Bar -->
+          <div class="zone-bar-wrap">
+            <div class="zone-legend">
+              <span class="zone-pill zone-data">Data @0–63: <strong id="usage-data">0</strong>/64</span>
+              <span class="zone-pill zone-heap">Heap @64–159: <strong id="usage-heap">0</strong>/96</span>
+              <span class="zone-pill zone-stack">Stack @160–255: <strong id="usage-stack">0</strong>/96</span>
+            </div>
+            <div class="memory-filters" id="memory-filters" role="tablist">
+              <button class="filter-btn active" data-filter="active">Active Cells</button>
+              <button class="filter-btn" data-filter="all">All 256</button>
+              <button class="filter-btn" data-filter="data">Data</button>
+              <button class="filter-btn" data-filter="heap">Heap</button>
+              <button class="filter-btn" data-filter="stack">Stack</button>
+            </div>
+          </div>
+
+          <!-- Pointer Hover Inspector Banner -->
+          <div id="pointer-inspector" class="pointer-inspector">
+            Hover over a <strong>pointer</strong> (pink badge) to trace its arrow to RAM, or <strong>click any cell</strong> to edit its value!
+          </div>
+
+          <!-- Interactive Memory Cells Grid -->
+          <div id="memory-grid" class="memory-grid"></div>
+
+          <!-- Heap Blocks Sub-Panel -->
+          <div class="heap-subpanel">
+            <div class="subpanel-header">
+              <span class="subpanel-title">Heap Blocks (`allocate` / `free`)</span>
+              <span id="heap-block-count" class="muted-tag">0 blocks</span>
+            </div>
+            <div id="heap-blocks-list" class="heap-blocks-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= LANGUAGE REFERENCE MODAL ================= -->
+  <div id="reference-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ref-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="ref-title">Easyn Language Reference</h2>
+          <p class="modal-sub">Every instruction is a plain English word — zero cryptic mnemonics or `int 0x80`!</p>
+        </div>
+        <button id="btn-close-reference" class="btn btn-ghost">&times; Close</button>
+      </div>
+      <div class="modal-search-bar">
+        <input id="ref-search" type="text" class="text-input" placeholder="Search instructions (e.g., allocate, print, function, pointer, sleep)..." />
+      </div>
+      <div id="ref-content" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="ui/app.js"></script>
+</body>
+</html>
