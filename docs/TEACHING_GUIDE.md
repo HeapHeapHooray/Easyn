@@ -17,7 +17,17 @@ Because learners can click any Calculator Slot value to edit it live, registers 
 
 ---
 
-## 2. Introduce Mailboxes Before Pointers (Lesson 2)
+## 2. Demystify Bits, Bytes & Memory Sizes (Lesson 2)
+
+Before touching RAM addresses, learners see what actually lives inside a single slot or memory cell:
+- **1 Bit** is one switch (`0` or `1`).
+- **8 Bits = 1 Byte**, with weights `128, 64, 32, 16, 8, 4, 2, 1` — able to hold any number from `0` to `255` (`256` unique patterns).
+- Because Easyn's RAM has **256 cells (`@0`–`@255`)**, every address fits in **1 byte** — making it effortless to explain why real 32-bit (4-byte) and 64-bit (8-byte) machines can address gigabytes of RAM!
+- In the optional **Bits, Bytes & Memory Sizes Lab**, learners click live bit switches to edit Slot `A` or `LAST_RESULT` directly, see how `65 = 01000001 = 'A'`, and compare `1 Bit → 1 Byte → 256 B → KB → MB → GB`.
+
+---
+
+## 3. Introduce Mailboxes Before Pointers (Lesson 3)
 
 A calculator with 4 slots can't hold a sentence like `"Hello, Easyn!"`. So we add a wall of 256 numbered mailboxes (`@0` to `@255`).
 - Learners visually see `"Hello, Easyn!"` laid out as individual character codes ending in `0` (null terminator).
@@ -27,7 +37,7 @@ A calculator with 4 slots can't hold a sentence like `"Hello, Easyn!"`. So we ad
 
 ---
 
-## 3. Demystify Pointers Visually (Lesson 3)
+## 4. Demystify Pointers Visually (Lesson 4)
 
 Once mailboxes make sense, **a pointer is trivial**:
 > *A pointer is just a mailbox number saved inside a Calculator Slot (or another mailbox).*
@@ -39,7 +49,7 @@ In Easyn Studio:
 
 ---
 
-## 4. Demystify Functions & The Stack (Lessons 5 & 6)
+## 5. Demystify Functions & The Stack (Lessons 6 & 7)
 
 In high-level languages, recursion and local variables feel like magic. In Easyn Studio, nothing is hidden:
 - Every `call` visibly pushes **Arguments**, the **Return Address**, and the **Saved Frame Pointer (`FP`)** onto the violet Stack cells (`@255` downward).
@@ -49,7 +59,7 @@ In high-level languages, recursion and local variables feel like magic. In Easyn
 
 ---
 
-## 5. Contrast Stack vs. Heap (Lesson 7)
+## 6. Contrast Stack vs. Heap (Lesson 8)
 
 Now the reason **the Heap** exists clicks immediately:
 1. Stack frames vanish the instant a function runs `return`.

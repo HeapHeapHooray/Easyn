@@ -20,14 +20,19 @@
 
 import {
   ALU_REGISTER,
+  BIT_WIDTHS,
+  DEFAULT_BIT_WIDTH,
+  DEFAULT_SIGNED,
   EDITABLE_REGISTERS,
   INITIAL_FP,
   INITIAL_SP,
   MAX_HISTORY_STEPS,
   MEMORY_SIZE,
   MEMORY_ZONES,
+  getBitWidthSpec,
   getMemoryZone,
   toPrintableChar,
+  wrapToBitWidth,
 } from './constants.js';
 
 /**
@@ -38,6 +43,8 @@ import {
 function cloneState(state) {
   return {
     stepCount: state.stepCount,
+    bitWidth: state.bitWidth,
+    signed: state.signed,
     registers: { ...state.registers },
     registerPointers: { ...state.registerPointers },
     flags: { ...state.flags },
@@ -67,7 +74,10 @@ function cloneState(state) {
 }
 
 export class EasynVM {
-  constructor() {
+  /**
+   * @param {{ bitWidth?: 8 | 16 | 32, signed?: boolean }} [options]
+   */
+  constructor(options = {}) {
     /** @type {object | null} */
     this.program = null;
     /** @type {object | null} */
@@ -76,6 +86,41 @@ export class EasynVM {
     this.history = [];
     /** @type {number} */
     this.historyIndex = -1;
+    this.bitWidth = BIT_WIDTHS.includes(options.bitWidth) ? options.bitWidth : DEFAULT_BIT_WIDTH;
+    this.signed = options.signed !== undefined ? Boolean(options.signed) : DEFAULT_SIGNED;
+  }
+
+  /**
+   * Change the CPU register / word bit width (8, 16, or 32) and signedness.
+   * Re-wraps live register values and records a snapshot so learners can see the effect immediately.
+   * @param {{ bitWidth?: number, signed?: boolean }} config
+   */
+  setWordConfig({ bitWidth, signed }) {
+    if (bitWidth !== undefined && BIT_WIDTHS.includes(Number(bitWidth))) {
+      this.bitWidth = Number(bitWidth);
+    }
+    if (signed !== undefined) {
+      this.signed = Boolean(signed);
+    }
+
+    if (this.state) {
+      const spec = getBitWidthSpec(this.bitWidth, this.signed);
+      this.state.bitWidth = spec.bitWidth;
+      this.state.signed = spec.signed;
+
+      const changed = [];
+      for (const reg of EDITABLE_REGISTERS) {
+        const { value } = wrapToBitWidth(this.state.registers[reg], spec.bitWidth, spec.signed);
+        if (value !== this.state.registers[reg]) {
+          this.state.registers[reg] = value;
+          changed.push(reg);
+        }
+      }
+      this.state.changedRegisters = changed;
+      this.state.changedAddresses = [];
+      this.state.narration = `Switched CPU word size to ${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'} (${spec.bytes} byte${spec.bytes === 1 ? '' : 's'}, range ${spec.min.toLocaleString()} to ${spec.max.toLocaleString()}).`;
+      this._pushHistory();
+    }
   }
 
   /**
@@ -88,6 +133,8 @@ export class EasynVM {
 
     this.state = {
       stepCount: 0,
+      bitWidth: this.bitWidth,
+      signed: this.signed,
       registers: {
         A: 0,
         B: 0,
@@ -112,6 +159,7 @@ export class EasynVM {
         LESS: false,
         ZERO: false,
         NEGATIVE: false,
+        OVERFLOW: false,
       },
       memory: program.initialMemory.slice(),
       cellMeta: program.initialCellMeta.map((m) => (m ? { ...m } : null)),
@@ -225,12 +273,16 @@ export class EasynVM {
     const num = Number(value);
     if (!Number.isFinite(num)) return;
 
-    this.state.registers[upper] = num;
-    const zone = getMemoryZone(num);
-    this.state.registerPointers[upper] = zone ? { targetAddr: num, kind: zone } : null;
+    const wrapped = wrapToBitWidth(num, this.state.bitWidth, this.state.signed);
+    this.state.registers[upper] = wrapped.value;
+    const zone = getMemoryZone(wrapped.value);
+    this.state.registerPointers[upper] = zone ? { targetAddr: wrapped.value, kind: zone } : null;
     this.state.changedRegisters = [upper];
     this.state.changedAddresses = [];
-    this.state.narration = `Interactive edit: You manually set Register ${upper} to ${num}.`;
+    const wrapNote = wrapped.overflowed
+      ? ` (wrapped from ${wrapped.raw} to fit ${this.state.bitWidth}-bit ${this.state.signed ? 'Signed' : 'Unsigned'})`
+      : '';
+    this.state.narration = `Interactive edit: You manually set Register ${upper} to ${wrapped.value}${wrapNote}.`;
     this._pushHistory();
   }
 
@@ -245,7 +297,8 @@ export class EasynVM {
     const num = Number(value);
     if (!Number.isFinite(num)) return;
 
-    this.state.memory[addr] = num;
+    const wrapped = wrapToBitWidth(num, this.state.bitWidth, this.state.signed);
+    this.state.memory[addr] = wrapped.value;
     if (!this.state.cellMeta[addr]) {
       this.state.cellMeta[addr] = {
         zone: getMemoryZone(addr),
@@ -255,7 +308,10 @@ export class EasynVM {
     }
     this.state.changedRegisters = [];
     this.state.changedAddresses = [addr];
-    this.state.narration = `Interactive edit: You manually wrote ${num} into Memory Cell @${addr} (${getMemoryZone(addr)}).`;
+    const wrapNote = wrapped.overflowed
+      ? ` (wrapped from ${wrapped.raw} to fit ${this.state.bitWidth}-bit)`
+      : '';
+    this.state.narration = `Interactive edit: You manually wrote ${wrapped.value} into Memory Cell @${addr} (${getMemoryZone(addr)})${wrapNote}.`;
     this._pushHistory();
   }
 
@@ -299,24 +355,72 @@ export class EasynVM {
       if (trimmed === '' || !Number.isFinite(parsed)) {
         return { ok: false, message: 'Please enter a valid number (for example: 42).' };
       }
-      const intVal = Math.trunc(parsed);
-      this.state.registers[wait.destReg] = intVal;
-      this.state.registerPointers[wait.destReg] = null;
-      this.state.changedRegisters = [wait.destReg];
-      this.state.changedAddresses = [];
+      const wrapped = wrapToBitWidth(parsed, this.state.bitWidth, this.state.signed);
+      let destDesc;
+      if (wait.targetKind === 'memory') {
+        this.state.memory[wait.addr] = wrapped.value;
+        this.state.changedRegisters = [];
+        this.state.changedAddresses = [wait.addr];
+        destDesc = `Memory cell @${wait.addr}`;
+      } else {
+        this.state.registers[wait.destReg] = wrapped.value;
+        this.state.registerPointers[wait.destReg] = null;
+        this.state.changedRegisters = [wait.destReg];
+        this.state.changedAddresses = [];
+        destDesc = `Calculator Slot ${wait.destReg}`;
+      }
       this.state.consoleOutput.push({
         type: 'input',
-        text: `> ${intVal}`,
+        text: `> ${wrapped.value}`,
+        step: this.state.stepCount,
+      });
+      this.state.waitingFor = null;
+      const wrapNote = wrapped.overflowed ? ` (wrapped to ${this.state.bitWidth}-bit)` : '';
+      if (wait.haltAfter) {
+        this._haltProgram(
+          `Received input ${wrapped.value}${wrapNote} from the user and stored it in ${destDesc}. Program finished!`
+        );
+      } else {
+        this.state.status = 'ready';
+        this.state.narration = `Received input ${wrapped.value}${wrapNote} from the user and stored it in ${destDesc}.`;
+      }
+      this._pushHistory();
+      return { ok: true };
+    }
+
+    if (wait.mode === 'char') {
+      const text = String(rawText ?? '');
+      if (text.length === 0) {
+        return { ok: false, message: 'Please type a single character (for example: A).' };
+      }
+      const ch = text[0];
+      const code = wrapToBitWidth(ch.charCodeAt(0), this.state.bitWidth, this.state.signed).value;
+      let destDesc;
+      if (wait.targetKind === 'memory') {
+        this.state.memory[wait.addr] = code;
+        this.state.changedRegisters = [];
+        this.state.changedAddresses = [wait.addr];
+        destDesc = `Memory cell @${wait.addr}`;
+      } else {
+        this.state.registers[wait.destReg] = code;
+        this.state.registerPointers[wait.destReg] = null;
+        this.state.changedRegisters = [wait.destReg];
+        this.state.changedAddresses = [];
+        destDesc = `Calculator Slot ${wait.destReg}`;
+      }
+      this.state.consoleOutput.push({
+        type: 'input',
+        text: `> '${ch}' (ASCII ${code})`,
         step: this.state.stepCount,
       });
       this.state.waitingFor = null;
       if (wait.haltAfter) {
         this._haltProgram(
-          `Received input ${intVal} from the user and stored it in Calculator Slot ${wait.destReg}. Program finished!`
+          `Received character '${ch}' (ASCII ${code}) and stored it in ${destDesc}. Program finished!`
         );
       } else {
         this.state.status = 'ready';
-        this.state.narration = `Received input ${intVal} from the user and stored it in Calculator Slot ${wait.destReg}.`;
+        this.state.narration = `Received character '${ch}' (ASCII ${code}) and stored it in ${destDesc}.`;
       }
       this._pushHistory();
       return { ok: true };
@@ -537,30 +641,40 @@ export class EasynVM {
           symbol = '%';
         }
 
+        const wrapped = wrapToBitWidth(result, s.bitWidth, s.signed);
+        const finalVal = wrapped.value;
+
         // Preserve pointer provenance on pointer arithmetic (`add A, 1` or `subtract A, 2`)
         let nextPtr = null;
         if ((inst.opcode === 'add' || inst.opcode === 'subtract') && left.pointerInfo) {
-          const zone = getMemoryZone(result);
+          const zone = getMemoryZone(finalVal);
           if (zone) {
-            nextPtr = { targetAddr: result, kind: zone, label: left.pointerInfo.label };
+            nextPtr = { targetAddr: finalVal, kind: zone, label: left.pointerInfo.label };
           }
         }
 
-        this._writeAluResult(result, nextPtr);
-        this._updateMathFlags(result);
+        this._writeAluResult(finalVal, nextPtr);
+        this._updateMathFlags(finalVal, wrapped.overflowed);
+        const spec = getBitWidthSpec(s.bitWidth, s.signed);
+        const overflowMsg = wrapped.overflowed
+          ? ` OVERFLOW! ${result} exceeded ${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'} (${spec.min}..${spec.max}), wrapped to ${finalVal}!`
+          : '';
         s.aluEvent = {
           op: inst.opcode,
           symbol,
           left: left.value,
           right: right.value,
-          result,
-          expression: `${left.value} ${symbol} ${right.value} = ${result}`,
+          result: finalVal,
+          overflowed: wrapped.overflowed,
+          expression: wrapped.overflowed
+            ? `${left.value} ${symbol} ${right.value} = ${result} → wrapped to ${finalVal} (OVERFLOW)`
+            : `${left.value} ${symbol} ${right.value} = ${finalVal}`,
         };
 
         const ptrNote = nextPtr
-          ? ` (Pointer arithmetic: LAST_RESULT now points to @${result} in ${nextPtr.kind.toUpperCase()}!)`
+          ? ` (Pointer arithmetic: LAST_RESULT now points to @${finalVal} in ${nextPtr.kind.toUpperCase()}!)`
           : '';
-        s.narration = `Calculator ALU: ${left.value} ${symbol} ${right.value} = ${result} → stored in LAST_RESULT.${ptrNote}`;
+        s.narration = `Calculator ALU: ${left.value} ${symbol} ${right.value} = ${finalVal} → stored in LAST_RESULT.${overflowMsg}${ptrNote}`;
         return undefined;
       }
 
@@ -568,37 +682,47 @@ export class EasynVM {
       case 'decrement':
       case 'negate': {
         const cur = this._evalValue(ops[0]);
-        let result;
-        let expr;
+        let rawResult;
+        let exprPrefix;
         if (inst.opcode === 'increment') {
-          result = cur.value + 1;
-          expr = `${cur.value} + 1 = ${result}`;
+          rawResult = cur.value + 1;
+          exprPrefix = `${cur.value} + 1`;
         } else if (inst.opcode === 'decrement') {
-          result = cur.value - 1;
-          expr = `${cur.value} − 1 = ${result}`;
+          rawResult = cur.value - 1;
+          exprPrefix = `${cur.value} − 1`;
         } else {
-          result = -cur.value;
-          expr = `−(${cur.value}) = ${result}`;
+          rawResult = -cur.value;
+          exprPrefix = `−(${cur.value})`;
         }
+
+        const wrapped = wrapToBitWidth(rawResult, s.bitWidth, s.signed);
+        const finalVal = wrapped.value;
 
         let nextPtr = null;
         if (inst.opcode !== 'negate' && cur.pointerInfo) {
-          const zone = getMemoryZone(result);
-          if (zone) nextPtr = { targetAddr: result, kind: zone, label: cur.pointerInfo.label };
+          const zone = getMemoryZone(finalVal);
+          if (zone) nextPtr = { targetAddr: finalVal, kind: zone, label: cur.pointerInfo.label };
         }
 
-        this._writeAluResult(result, nextPtr);
-        this._updateMathFlags(result);
+        this._writeAluResult(finalVal, nextPtr);
+        this._updateMathFlags(finalVal, wrapped.overflowed);
+        const spec = getBitWidthSpec(s.bitWidth, s.signed);
+        const overflowMsg = wrapped.overflowed
+          ? ` OVERFLOW! ${rawResult} exceeded ${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'} (${spec.min}..${spec.max}), wrapped to ${finalVal}!`
+          : '';
         s.aluEvent = {
           op: inst.opcode,
           symbol: inst.opcode === 'increment' ? '+1' : inst.opcode === 'decrement' ? '−1' : '±',
           left: cur.value,
           right: inst.opcode === 'negate' ? null : 1,
-          result,
-          expression: expr,
+          result: finalVal,
+          overflowed: wrapped.overflowed,
+          expression: wrapped.overflowed
+            ? `${exprPrefix} = ${rawResult} → wrapped to ${finalVal} (OVERFLOW)`
+            : `${exprPrefix} = ${finalVal}`,
         };
-        const ptrNote = nextPtr ? ` (Pointer stepped to @${result} in LAST_RESULT!)` : '';
-        s.narration = `Calculator ALU: ${expr} → stored in LAST_RESULT.${ptrNote}`;
+        const ptrNote = nextPtr ? ` (Pointer stepped to @${finalVal} in LAST_RESULT!)` : '';
+        s.narration = `Calculator ALU: ${exprPrefix} = ${finalVal} → stored in LAST_RESULT.${overflowMsg}${ptrNote}`;
         return undefined;
       }
 
@@ -670,11 +794,14 @@ export class EasynVM {
       case 'pop': {
         const destReg = ops[0].name;
         const { value, addr, meta } = this._popStack();
-        s.registers[destReg] = value;
+        const wrapped = EDITABLE_REGISTERS.includes(destReg)
+          ? wrapToBitWidth(value, s.bitWidth, s.signed).value
+          : value;
+        s.registers[destReg] = wrapped;
         s.registerPointers[destReg] = meta?.pointerInfo || null;
         s.changedRegisters.push(destReg);
-        this._recordStackEvent(`pop ${destReg} ← read ${value} from @${addr}, SP moved up to ${s.registers.SP}.`);
-        s.narration = `Popped ${value} off the Stack (@${addr}) into Calculator Slot ${destReg} (SP is now ${s.registers.SP}).`;
+        this._recordStackEvent(`pop ${destReg} ← read ${wrapped} from @${addr}, SP moved up to ${s.registers.SP}.`);
+        s.narration = `Popped ${wrapped} off the Stack (@${addr}) into Calculator Slot ${destReg} (SP is now ${s.registers.SP}).`;
         return undefined;
       }
 
@@ -784,10 +911,11 @@ export class EasynVM {
         let retValNote = '';
         if (ops.length === 1) {
           const valInfo = this._evalValue(ops[0]);
-          s.registers.A = valInfo.value;
+          const wrapped = wrapToBitWidth(valInfo.value, s.bitWidth, s.signed);
+          s.registers.A = wrapped.value;
           s.registerPointers.A = valInfo.pointerInfo;
           s.changedRegisters.push('A');
-          retValNote = `Placed return value ${valInfo.value} into Slot A. `;
+          retValNote = `Placed return value ${wrapped.value} into Slot A. `;
         }
 
         if (s.callStack.length <= 1) {
@@ -961,16 +1089,55 @@ export class EasynVM {
         return undefined;
       }
 
-      case 'input': {
-        const destReg = ops[0].name;
+      case 'input':
+      case 'input_char': {
+        const isChar = inst.opcode === 'input_char';
+        const dest = ops[0];
+        let targetInfo;
+
+        if (dest.type === 'register') {
+          if (dest.name === 'IP') {
+            throw new Error(`Cannot \`${inst.opcode} IP\` — pick a Calculator Slot (A, B, C, D) or memory cell.`);
+          }
+          targetInfo = {
+            targetKind: 'register',
+            destReg: dest.name,
+            label: `Slot ${dest.name}`,
+          };
+        } else if (dest.type === 'memory') {
+          const addr = this._evalMemoryAddress(dest);
+          targetInfo = {
+            targetKind: 'memory',
+            addr,
+            label: `Memory @${addr}`,
+          };
+        } else if (dest.type === 'symbol') {
+          const frameVar = this._findFrameVariable(dest.name);
+          if (frameVar) {
+            targetInfo = {
+              targetKind: 'memory',
+              addr: frameVar.address,
+              label: `${frameVar.kind} '${frameVar.name}' (@${frameVar.address})`,
+            };
+          } else if (this.program.dataSymbols[dest.name]) {
+            throw new Error(
+              `\`${dest.name}\` is an address (@${this.program.dataSymbols[dest.name].address}). Wrap it in brackets to store input inside it: \`${inst.opcode} [${dest.name}]\`.`
+            );
+          } else {
+            throw new Error(`Unknown input destination \`${dest.name}\`.`);
+          }
+        }
+
         s.status = 'waiting_input';
         s.waitingFor = {
           type: 'input',
-          mode: 'number',
-          destReg,
-          prompt: `Enter a number for Slot ${destReg}:`,
+          mode: isChar ? 'char' : 'number',
+          ...targetInfo,
+          prompt: isChar
+            ? `Type a character for ${targetInfo.label}:`
+            : `Enter a number for ${targetInfo.label}:`,
         };
-        s.narration = `Waiting for user to type a number in the Console (will be stored in Calculator Slot ${destReg}).`;
+        s.narration = `Waiting for user to enter a ${isChar ? 'character' : 'number'} in the Console (will be stored in ${targetInfo.label}).`;
         return undefined;
       }
 
@@ -978,7 +1145,17 @@ export class EasynVM {
         const addr = ops[0].type === 'memory'
           ? this._evalMemoryAddress(ops[0])
           : Math.trunc(this._evalValue(ops[0]).value);
-        const maxLen = Math.trunc(this._evalValue(ops[1]).value);
+
+        let maxLen;
+        if (ops[1]) {
+          maxLen = Math.trunc(this._evalValue(ops[1]).value);
+        } else {
+          // Auto-detect reserved static symbol length or Heap block length, else default to 16
+          const matchingData = Object.values(this.program.dataSymbols).find((d) => d.address === addr);
+          const matchingHeap = s.heapBlocks.find((b) => b.allocated && b.start === addr);
+          maxLen = matchingData?.length || matchingHeap?.size || 16;
+        }
+
         if (maxLen <= 1) {
           throw new Error('`input_text` buffer size must be at least 2 cells (1 char + null terminator).');
         }
@@ -988,7 +1165,7 @@ export class EasynVM {
           mode: 'text',
           addr,
           maxLen,
-          prompt: `Enter text (up to ${maxLen - 1} chars) for memory @${addr}:`,
+          prompt: `Type text (up to ${maxLen - 1} chars) for Memory @${addr}:`,
         };
         s.narration = `Waiting for user to type text in the Console (will be stored at Memory @${addr}).`;
         return undefined;
@@ -1001,7 +1178,8 @@ export class EasynVM {
         if (max < min) {
           throw new Error(`\`random\` max (${max}) cannot be smaller than min (${min}).`);
         }
-        const val = Math.floor(Math.random() * (max - min + 1)) + min;
+        const raw = Math.floor(Math.random() * (max - min + 1)) + min;
+        const val = wrapToBitWidth(raw, s.bitWidth, s.signed).value;
         s.registers[destReg] = val;
         s.registerPointers[destReg] = null;
         s.changedRegisters.push(destReg);
@@ -1084,8 +1262,12 @@ export class EasynVM {
 
     addr = Math.trunc(addr);
     if (addr < 0 || addr >= MEMORY_SIZE) {
+      const signed8Hint =
+        s.bitWidth === 8 && s.signed && addr < 0
+          ? ' Tip: In 8-bit Signed mode, addresses above 127 wrap negative! Switch to 8-bit Unsigned or 16-bit to address all 256 RAM cells.'
+          : '';
       throw new Error(
-        `Memory address out of bounds: tried to access @${addr}, but valid RAM is @0 to @${MEMORY_SIZE - 1}!`
+        `Memory address out of bounds: tried to access @${addr}, but valid RAM is @0 to @${MEMORY_SIZE - 1}!${signed8Hint}`
       );
     }
 
@@ -1245,28 +1427,38 @@ export class EasynVM {
       if (dest.name === 'IP') {
         throw new Error('Cannot directly `set IP` — use `jump` or `call` to change the Instruction Pointer!');
       }
-      s.registers[dest.name] = value;
-      if (EDITABLE_REGISTERS.includes(dest.name)) {
-        s.registerPointers[dest.name] = pointerInfo ? { ...pointerInfo, targetAddr: value } : null;
+      const isUserReg = EDITABLE_REGISTERS.includes(dest.name);
+      const wrapped = isUserReg
+        ? wrapToBitWidth(value, s.bitWidth, s.signed)
+        : { value: Math.trunc(value), overflowed: false, raw: value };
+      s.registers[dest.name] = wrapped.value;
+      if (isUserReg) {
+        s.registerPointers[dest.name] = pointerInfo
+          ? { ...pointerInfo, targetAddr: wrapped.value }
+          : null;
         if (pointerInfo) {
-          s.activePointerLinks.push({ from: `reg:${dest.name}`, toAddr: value });
+          s.activePointerLinks.push({ from: `reg:${dest.name}`, toAddr: wrapped.value });
         }
       }
       s.changedRegisters.push(dest.name);
-      return `stored ${value} in ${dest.name === ALU_REGISTER ? 'LAST_RESULT' : `Calculator Slot ${dest.name}`}`;
+      const wrapNote = wrapped.overflowed
+        ? ` (wrapped from ${wrapped.raw} to fit ${s.bitWidth}-bit)`
+        : '';
+      return `stored ${wrapped.value} in ${dest.name === ALU_REGISTER ? 'LAST_RESULT' : `Calculator Slot ${dest.name}`}${wrapNote}`;
     }
 
     if (dest.type === 'symbol') {
       const frameVar = this._findFrameVariable(dest.name);
       if (frameVar) {
-        s.memory[frameVar.address] = value;
+        const wrapped = wrapToBitWidth(value, s.bitWidth, s.signed);
+        s.memory[frameVar.address] = wrapped.value;
         if (s.cellMeta[frameVar.address]) {
           s.cellMeta[frameVar.address].pointerInfo = pointerInfo
-            ? { ...pointerInfo, targetAddr: value }
+            ? { ...pointerInfo, targetAddr: wrapped.value }
             : null;
         }
         s.changedAddresses.push(frameVar.address);
-        return `updated ${frameVar.kind} \`${frameVar.name}\` at Stack @${frameVar.address} to ${value}`;
+        return `updated ${frameVar.kind} \`${frameVar.name}\` at Stack @${frameVar.address} to ${wrapped.value}`;
       }
       if (this.program.dataSymbols[dest.name]) {
         throw new Error(
@@ -1278,26 +1470,30 @@ export class EasynVM {
 
     if (dest.type === 'memory') {
       const addr = this._evalMemoryAddress(dest);
-      s.memory[addr] = value;
+      const wrapped = wrapToBitWidth(value, s.bitWidth, s.signed);
+      s.memory[addr] = wrapped.value;
       s.changedAddresses.push(addr);
 
       // Update cell metadata gently without erasing existing labels
       const existing = s.cellMeta[addr];
       const zone = getMemoryZone(addr);
       if (existing) {
-        existing.pointerInfo = pointerInfo ? { ...pointerInfo, targetAddr: value } : null;
+        existing.pointerInfo = pointerInfo ? { ...pointerInfo, targetAddr: wrapped.value } : null;
       } else {
         s.cellMeta[addr] = {
           zone,
           label: `${zone}@${addr}`,
           kind: 'value',
-          pointerInfo: pointerInfo ? { ...pointerInfo, targetAddr: value } : null,
+          pointerInfo: pointerInfo ? { ...pointerInfo, targetAddr: wrapped.value } : null,
         };
       }
       if (pointerInfo) {
-        s.activePointerLinks.push({ from: `mem:${addr}`, toAddr: value });
+        s.activePointerLinks.push({ from: `mem:${addr}`, toAddr: wrapped.value });
       }
-      return `wrote ${value} into Memory cell @${addr} (${zone.toUpperCase()})`;
+      const wrapNote = wrapped.overflowed
+        ? ` (wrapped from ${wrapped.raw} to fit ${s.bitWidth}-bit)`
+        : '';
+      return `wrote ${wrapped.value} into Memory cell @${addr} (${zone.toUpperCase()})${wrapNote}`;
     }
 
     throw new Error(`Invalid destination \`${dest.raw || dest.value}\`.`);
@@ -1450,9 +1646,10 @@ export class EasynVM {
   /* Helpers (Flags, Console, Strings, Halt Leak Detection)                   */
   /* ------------------------------------------------------------------------ */
 
-  _updateMathFlags(result) {
+  _updateMathFlags(result, overflowed = false) {
     this.state.flags.ZERO = result === 0;
     this.state.flags.NEGATIVE = result < 0;
+    this.state.flags.OVERFLOW = Boolean(overflowed);
   }
 
   _checkJumpCondition(opcode) {

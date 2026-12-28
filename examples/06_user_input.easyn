@@ -1,0 +1,26 @@
+# Example 06: Interactive User Input (Numbers, Characters & Text)
+# Run this program and type directly into the Console Input bar!
+
+reserve name, 16
+number age = 0
+
+println "What is your name?"
+input_text [name]              # Auto-uses reserved buffer size (16 cells)!
+
+println "How old are you?"
+input [age]                    # Stores typed number directly into RAM cell [age]!
+
+println "Pick your favorite letter:"
+input_char A                   # Stores the letter's ASCII byte into Slot A!
+
+print "Hello, "
+print [name]
+print "! Next year you will be "
+add [age], 1
+print LAST_RESULT
+print ", and your favorite letter is '"
+print_char A
+print "' (ASCII byte "
+print A
+println ")!"
+halt

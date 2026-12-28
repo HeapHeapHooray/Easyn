@@ -68,7 +68,8 @@ export const INSTRUCTION_SPECS = Object.freeze({
   print_char: { min: 1, max: 1, category: 'io' },
   sleep: { min: 1, max: 1, category: 'io' },
   input: { min: 1, max: 1, category: 'io' },
-  input_text: { min: 2, max: 2, category: 'io' },
+  input_char: { min: 1, max: 1, category: 'io' },
+  input_text: { min: 1, max: 2, category: 'io' },
   random: { min: 3, max: 3, category: 'io' },
   clear_screen: { min: 0, max: 0, category: 'io' },
   halt: { min: 0, max: 0, category: 'flow' },
@@ -97,6 +98,10 @@ const MNEMONIC_HINTS = {
   int: 'Easyn has no cryptic interrupts like `int 0x80`! Use plain words like `print [msg]`, `sleep 1`, `input A`, or `allocate A, 4`.',
   syscall: 'Easyn has no cryptic syscalls! Use plain words like `print [msg]`, `sleep 1`, `input A`, or `allocate A, 4`.',
   malloc: 'Try `allocate A, 4` to request Heap memory in Easyn!',
+  scanf: 'Easyn uses plain words! Try `input A` for a number, `input_char A` for a character, or `input_text [buffer]` for text.',
+  gets: 'Try `input_text [buffer]` to read user text safely into memory!',
+  readline: 'Try `input_text [buffer]` to read user text into memory!',
+  cin: 'Try `input A` (number), `input_char A` (character), or `input_text [buffer]` (text)!',
 };
 
 /**
@@ -714,8 +719,13 @@ export function parseProgram(source) {
         throw createParseError(lineNum, '`write` needs a bracketed memory address first, e.g. `write [A], 42`.');
       }
 
-      if ((rawOpcode === 'pop' || rawOpcode === 'input' || rawOpcode === 'allocate' || rawOpcode === 'address' || rawOpcode === 'random') && operands[0].type !== 'register') {
+      if ((rawOpcode === 'pop' || rawOpcode === 'allocate' || rawOpcode === 'address' || rawOpcode === 'random') && operands[0].type !== 'register') {
         throw createParseError(lineNum, `First argument to \`${rawOpcode}\` must be a Calculator Register (A, B, C, or D).`);
+      }
+
+      if ((rawOpcode === 'input' || rawOpcode === 'input_char') &&
+          operands[0].type !== 'register' && operands[0].type !== 'memory' && operands[0].type !== 'symbol') {
+        throw createParseError(lineNum, `\`${rawOpcode}\` needs a register (e.g. \`${rawOpcode} A\`), memory cell (\`${rawOpcode} [score]\`), or local variable.`);
       }
 
       instructions.push({

@@ -16,6 +16,7 @@ import {
   MEMORY_SIZE,
   MEMORY_ZONES,
   getMemoryZone,
+  toBinaryWidth,
   toHex,
   toPrintableChar,
 } from '../engine/constants.js';
@@ -237,7 +238,10 @@ export class MemoryView {
     let mainVal;
     let secondary = '';
     if (this.format === 'hex') {
-      mainVal = toHex(val);
+      mainVal = toHex(val, state.bitWidth);
+      secondary = String(val);
+    } else if (this.format === 'bin') {
+      mainVal = toBinaryWidth(val, Math.min(state.bitWidth, 16));
       secondary = String(val);
     } else if (this.format === 'ascii') {
       mainVal = ch ? `'${ch}'` : String(val);
@@ -343,6 +347,9 @@ export class MemoryView {
     if (!this.overlaySvg || !this.workspaceEl) return;
     this.overlaySvg.innerHTML = '';
 
+    // Do not draw pointer arrows when the Memory Map pane is hidden
+    if (!this.gridEl || this.gridEl.offsetParent === null) return;
+
     const showAll = this.arrowsToggle && this.arrowsToggle.checked;
     const links = [];
 
@@ -375,11 +382,16 @@ export class MemoryView {
 
     let pathsHtml = `
       <defs>
+        <linearGradient id="ptr-ribbon-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#7c2ae8" />
+          <stop offset="55%" stop-color="#c026d3" />
+          <stop offset="100%" stop-color="#0891b2" />
+        </linearGradient>
         <marker id="ptr-arrow-bright" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#f472b6" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891b2" />
         </marker>
         <marker id="ptr-arrow-soft" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(244, 114, 182, 0.55)" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(124, 42, 232, 0.55)" />
         </marker>
       </defs>
     `;
@@ -403,13 +415,14 @@ export class MemoryView {
       const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
       const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 
-      const stroke = link.emphasis ? '#f472b6' : 'rgba(244, 114, 182, 0.45)';
-      const width = link.emphasis ? 2.6 : 1.6;
+      const stroke = link.emphasis ? 'url(#ptr-ribbon-grad)' : 'rgba(168, 117, 255, 0.48)';
+      const dotFill = link.emphasis ? '#a875ff' : 'rgba(168, 117, 255, 0.6)';
+      const width = link.emphasis ? 2.8 : 1.7;
       const dash = link.emphasis ? '' : 'stroke-dasharray="5 4"';
       const marker = link.emphasis ? 'url(#ptr-arrow-bright)' : 'url(#ptr-arrow-soft)';
 
       pathsHtml += `
-        <circle cx="${x1}" cy="${y1}" r="${link.emphasis ? 4 : 3}" fill="${stroke}" />
+        <circle cx="${x1}" cy="${y1}" r="${link.emphasis ? 4 : 3}" fill="${dotFill}" />
         <path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash} marker-end="${marker}" />
       `;
     }

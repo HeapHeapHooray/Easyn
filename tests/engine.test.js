@@ -253,23 +253,37 @@ test('8. Time-travel debugging (stepBack & jumpToStep) and live editing', () => 
   assert.equal(vm.state.registers.LAST_RESULT, 0);
 });
 
-test('9. External procedures: sleep & interactive input', () => {
+test('9. External procedures: sleep, input (reg & memory), input_char & input_text', () => {
   const vm = runToHalt(
     `
-    input A
+    reserve name, 12
+    number age = 0
+    input_text [name]
+    input [age]
+    input_char A
     sleep 0.1
-    multiply A, 2
+    println [name]
+    add [age], 1
     println LAST_RESULT
+    print_char A
     halt
     `,
-    { inputs: [21] }
+    { inputs: ['Ada', '21', 'Z'] }
   );
 
   assert.equal(vm.state.status, 'halted');
-  assert.equal(vm.state.registers.A, 21);
-  assert.equal(vm.state.registers.LAST_RESULT, 42);
+  assert.equal(vm.state.registers.A, 90); // 'Z'
+  assert.equal(vm.state.registers.LAST_RESULT, 22);
   assert.equal(
-    vm.state.consoleOutput.some((e) => e.type === 'output' && e.text === '42'),
+    vm.state.consoleOutput.some((e) => e.type === 'output' && e.text === 'Ada'),
+    true
+  );
+  assert.equal(
+    vm.state.consoleOutput.some((e) => e.type === 'output' && e.text === '22'),
+    true
+  );
+  assert.equal(
+    vm.state.consoleOutput.some((e) => e.type === 'output' && e.text === 'Z'),
     true
   );
 });
@@ -300,4 +314,69 @@ test('11. Every built-in curriculum lesson and solution parses & runs cleanly', 
       `Lesson "${lesson.title}" solution failed: ${vmSol.state.error?.message}`
     );
   }
+});
+
+test('12. Selectable register bit widths (8/16/32-bit, Signed & Unsigned) & OVERFLOW flag', () => {
+  // 8-bit Signed overflow: 127 + 1 -> -128
+  const p1 = parseProgram(`
+    set A, 127
+    add A, 1
+    halt
+  `);
+  const vm8s = new EasynVM({ bitWidth: 8, signed: true });
+  vm8s.load(p1.program);
+  vm8s.step();
+  vm8s.step();
+  assert.equal(vm8s.state.registers.LAST_RESULT, -128);
+  assert.equal(vm8s.state.flags.OVERFLOW, true);
+
+  // 8-bit Unsigned wrap: 255 + 1 -> 0, and 0 - 1 -> 255
+  const p2 = parseProgram(`
+    set A, 255
+    add A, 1
+    subtract LAST_RESULT, 1
+    halt
+  `);
+  const vm8u = new EasynVM({ bitWidth: 8, signed: false });
+  vm8u.load(p2.program);
+  vm8u.step();
+  vm8u.step();
+  assert.equal(vm8u.state.registers.LAST_RESULT, 0);
+  assert.equal(vm8u.state.flags.OVERFLOW, true);
+  vm8u.step();
+  assert.equal(vm8u.state.registers.LAST_RESULT, 255);
+  assert.equal(vm8u.state.flags.OVERFLOW, true);
+
+  // 16-bit Signed overflow: 32767 + 1 -> -32768
+  const p3 = parseProgram(`
+    set A, 32767
+    increment A
+    halt
+  `);
+  const vm16s = new EasynVM({ bitWidth: 16, signed: true });
+  vm16s.load(p3.program);
+  vm16s.step();
+  vm16s.step();
+  assert.equal(vm16s.state.registers.LAST_RESULT, -32768);
+  assert.equal(vm16s.state.flags.OVERFLOW, true);
+
+  // Live switching from 16-bit to 8-bit re-wraps registers
+  vm16s.setWordConfig({ bitWidth: 8, signed: false });
+  assert.equal(vm16s.state.bitWidth, 8);
+  assert.equal(vm16s.state.signed, false);
+  assert.equal(vm16s.state.registers.A, 255); // 32767 & 0xFF = 255
+  assert.equal(vm16s.state.registers.LAST_RESULT, 0); // -32768 & 0xFF = 0
+
+  // 32-bit Signed overflow: 2147483647 + 1 -> -2147483648
+  const p4 = parseProgram(`
+    set A, 2147483647
+    increment A
+    halt
+  `);
+  const vm32s = new EasynVM({ bitWidth: 32, signed: true });
+  vm32s.load(p4.program);
+  vm32s.step();
+  vm32s.step();
+  assert.equal(vm32s.state.registers.LAST_RESULT, -2147483648);
+  assert.equal(vm32s.state.flags.OVERFLOW, true);
 });

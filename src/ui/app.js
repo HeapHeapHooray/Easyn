@@ -19,6 +19,40 @@ import { StackView } from './stackView.js';
 import { MemoryView } from './memoryView.js';
 import { ConsoleView } from './consoleView.js';
 import { ReferenceModal } from './referenceModal.js';
+import { BitsView } from './bitsView.js';
+
+const PANEL_LABELS = {
+  bitsLab: 'Bits & Bytes Lab',
+  memory: 'Memory Map (RAM)',
+  stack: 'Call Stack',
+  heap: 'Heap Blocks',
+  cpuPointers: 'CPU Pointers (IP/SP/FP)',
+  timeTravel: 'Time Travel',
+  fileTools: 'File Buttons',
+  lessonCard: 'Lesson Guide',
+};
+
+const ESSENTIAL_PANELS = {
+  bitsLab: false,
+  memory: false,
+  stack: false,
+  heap: false,
+  cpuPointers: false,
+  timeTravel: false,
+  fileTools: false,
+  lessonCard: true,
+};
+
+const ALL_PANELS = {
+  bitsLab: true,
+  memory: true,
+  stack: true,
+  heap: true,
+  cpuPointers: true,
+  timeTravel: true,
+  fileTools: true,
+  lessonCard: true,
+};
 
 class EasynApp {
   constructor() {
@@ -31,7 +65,26 @@ class EasynApp {
     this.currentFileName = 'lesson_1.easyn';
     this.hasCompileErrors = false;
 
+    // Start in calm Essential mode so only Code, Console & Calculator show on open
+    this.panels = { ...ESSENTIAL_PANELS };
+
     // DOM elements
+    this.workspaceEl = document.getElementById('workspace');
+    this.paneMemoryEl = document.getElementById('pane-memory');
+    this.bitsPanelEl = document.getElementById('bits-panel');
+    this.stackPanelEl = document.getElementById('stack-panel');
+    this.heapSubpanelEl = document.getElementById('heap-subpanel');
+    this.specialRegsEl = document.getElementById('special-registers-row');
+    this.timelineScrubberEl = document.getElementById('timeline-scrubber');
+    this.speedControlWrapEl = document.getElementById('speed-control-wrap');
+    this.fileToolsGroupEl = document.getElementById('file-tools-group');
+    this.exploreMoreCardEl = document.getElementById('explore-more-card');
+
+    this.viewMenuWrap = document.getElementById('view-menu-wrap');
+    this.btnViewMenu = document.getElementById('btn-view-menu');
+    this.viewPopover = document.getElementById('view-popover');
+    this.viewCountBadge = document.getElementById('view-count-badge');
+
     this.lessonSelect = document.getElementById('lesson-select');
     this.fileBadge = document.getElementById('file-badge');
     this.statusPill = document.getElementById('status-pill');
@@ -40,11 +93,14 @@ class EasynApp {
     this.historyLabel = document.getElementById('history-label');
     this.speedSlider = document.getElementById('speed-slider');
     this.speedLabel = document.getElementById('speed-label');
+    this.bitWidthSelect = document.getElementById('bit-width-select');
+    this.signedModeSelect = document.getElementById('signed-mode-select');
 
     this.btnRun = document.getElementById('btn-run');
     this.btnStepForward = document.getElementById('btn-step-forward');
     this.btnStepBack = document.getElementById('btn-step-back');
     this.btnReset = document.getElementById('btn-reset');
+    this.btnThemeToggle = document.getElementById('btn-theme-toggle');
 
     // Lesson card elements
     this.lessonCard = document.getElementById('lesson-card');
@@ -54,6 +110,9 @@ class EasynApp {
     this.lessonSummary = document.getElementById('lesson-summary');
     this.lessonWatch = document.getElementById('lesson-watch');
     this.lessonChallenge = document.getElementById('lesson-challenge');
+    this.lessonPanelHint = document.getElementById('lesson-panel-hint');
+    this.lessonPanelHintText = document.getElementById('lesson-panel-hint-text');
+    this.btnLessonRevealPanels = document.getElementById('btn-lesson-reveal-panels');
     this.btnLessonToggle = document.getElementById('btn-lesson-toggle');
 
     // Initialize modular views
@@ -82,6 +141,7 @@ class EasynApp {
 
     this.stackView = new StackView({
       onSpotlightAddress: (addr, sourceId, label) => {
+        if (!this.panels.memory) return;
         this.memoryView.revealAddress(addr, sourceId, label);
       },
       onClearSpotlight: () => this.memoryView.setPointerHover(null),
@@ -102,12 +162,181 @@ class EasynApp {
       onInsertSnippet: (snippet) => this.editor.insertSnippet(snippet),
     });
 
+    this.bitsView = new BitsView({
+      onEditRegister: (reg, val) => {
+        this.pause();
+        this.vm.editRegister(reg, val);
+        this.renderAll();
+      },
+    });
+
     this._populateLessons();
     this._bindControls();
+    this._bindViewControls();
     this._bindKeyboardAndDesktop();
+    this.applyPanelVisibility();
 
-    // Load Lesson 1 on startup
+    // Load Lesson 1 on startup (calm Essential view!)
     this.loadLesson(CURRICULUM[0].id);
+  }
+
+  /* ------------------------------------------------------------------------ */
+  /* Progressive Disclosure (Essential vs Optional Panels)                    */
+  /* ------------------------------------------------------------------------ */
+
+  setPanelVisible(panelKey, visible) {
+    if (!(panelKey in this.panels)) return;
+    this.panels[panelKey] = Boolean(visible);
+
+    // Helpful dependencies so sub-panels are never orphaned
+    if (panelKey === 'heap' && visible) {
+      this.panels.memory = true;
+    }
+    if (panelKey === 'memory' && !visible) {
+      this.panels.heap = false;
+    }
+    if (panelKey === 'stack' && visible) {
+      this.panels.cpuPointers = true;
+    }
+
+    this.applyPanelVisibility();
+  }
+
+  setPanelPreset(preset) {
+    this.panels = { ...preset };
+    this.applyPanelVisibility();
+  }
+
+  applyPanelVisibility() {
+    const p = this.panels;
+
+    // Column 3: RAM Memory Map & Heap subpanel
+    this.paneMemoryEl.classList.toggle('hidden', !p.memory);
+    this.workspaceEl.classList.toggle('mode-2col', !p.memory);
+    this.heapSubpanelEl.classList.toggle('hidden', !p.heap);
+
+    // Column 2: Optional Bits Lab, Stack Panel & CPU Pointer Registers (IP/SP/FP)
+    this.bitsPanelEl.classList.toggle('hidden', !p.bitsLab);
+    this.stackPanelEl.classList.toggle('hidden', !p.stack);
+    this.specialRegsEl.classList.toggle('hidden', !p.cpuPointers);
+
+    // Toolbar & Narrator optional debugging/file tools
+    this.btnStepBack.classList.toggle('hidden', !p.timeTravel);
+    this.timelineScrubberEl.classList.toggle('hidden', !p.timeTravel);
+    this.speedControlWrapEl.classList.toggle('hidden', !p.timeTravel);
+    this.fileToolsGroupEl.classList.toggle('hidden', !p.fileTools);
+
+    // Lesson card visibility (only if a lesson is active)
+    this.lessonCard.classList.toggle('hidden', !p.lessonCard || !this.currentLesson);
+
+    // Sync popover checkboxes
+    this.viewPopover.querySelectorAll('input[data-panel]').forEach((cb) => {
+      cb.checked = Boolean(p[cb.dataset.panel]);
+    });
+
+    // Update topbar badge ("Essential", "Full View", or "+N Extra")
+    const optionalKeys = ['bitsLab', 'memory', 'stack', 'heap', 'cpuPointers', 'timeTravel', 'fileTools'];
+    const openCount = optionalKeys.filter((k) => p[k]).length;
+    if (openCount === 0) {
+      this.viewCountBadge.textContent = 'Essential';
+    } else if (openCount === optionalKeys.length) {
+      this.viewCountBadge.textContent = 'All On';
+    } else {
+      this.viewCountBadge.textContent = `+${openCount} Extra`;
+    }
+
+    // Update calm "Want to look deeper?" tray (only show chips for hidden panels; hide tray when Stack is open)
+    const quickChips = this.exploreMoreCardEl.querySelectorAll('[data-quick-panel]');
+    let visibleChips = 0;
+    quickChips.forEach((chip) => {
+      const key = chip.dataset.quickPanel;
+      const shouldShow = !p[key];
+      chip.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) visibleChips++;
+    });
+    this.exploreMoreCardEl.classList.toggle('hidden', p.stack || p.bitsLab || visibleChips === 0);
+
+    this._updateLessonPanelHint();
+    requestAnimationFrame(() => this.memoryView.drawPointerOverlay());
+  }
+
+  _updateLessonPanelHint() {
+    if (!this.currentLesson || !Array.isArray(this.currentLesson.recommendedPanels)) {
+      this.lessonPanelHint.classList.add('hidden');
+      return;
+    }
+
+    const missing = this.currentLesson.recommendedPanels.filter((key) => !this.panels[key]);
+    if (missing.length === 0) {
+      this.lessonPanelHint.classList.add('hidden');
+      return;
+    }
+
+    const names = missing.map((k) => PANEL_LABELS[k] || k).join(', ');
+    this.lessonPanelHintText.textContent = `Tip: This lesson uses ${names}.`;
+    this.btnLessonRevealPanels.textContent =
+      missing.length === 1 ? `Show ${PANEL_LABELS[missing[0]]}` : 'Show Recommended Panels';
+    this.lessonPanelHint.classList.remove('hidden');
+  }
+
+  _bindViewControls() {
+    const closePopover = () => {
+      this.viewPopover.classList.add('hidden');
+      this.btnViewMenu.setAttribute('aria-expanded', 'false');
+    };
+
+    this.btnViewMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = this.viewPopover.classList.contains('hidden');
+      this.viewPopover.classList.toggle('hidden', !willOpen);
+      this.btnViewMenu.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!this.viewMenuWrap.contains(e.target)) {
+        closePopover();
+      }
+    });
+
+    this.viewPopover.querySelectorAll('input[data-panel]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        this.setPanelVisible(cb.dataset.panel, cb.checked);
+      });
+    });
+
+    document.getElementById('btn-preset-essential').addEventListener('click', () => {
+      this.setPanelPreset(ESSENTIAL_PANELS);
+      closePopover();
+    });
+
+    document.getElementById('btn-preset-all').addEventListener('click', () => {
+      this.setPanelPreset(ALL_PANELS);
+      closePopover();
+    });
+
+    // Quick reveal chips inside the calm Essential tray
+    this.exploreMoreCardEl.querySelectorAll('[data-quick-panel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setPanelVisible(btn.dataset.quickPanel, true);
+      });
+    });
+
+    // Panel close '×' buttons on optional panels
+    document.querySelectorAll('[data-hide-panel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setPanelVisible(btn.dataset.hidePanel, false);
+      });
+    });
+
+    // Lesson-specific 1-click panel reveal button
+    this.btnLessonRevealPanels.addEventListener('click', () => {
+      if (!this.currentLesson?.recommendedPanels) return;
+      for (const key of this.currentLesson.recommendedPanels) {
+        this.panels[key] = true;
+      }
+      if (this.panels.heap) this.panels.memory = true;
+      this.applyPanelVisibility();
+    });
   }
 
   /* ------------------------------------------------------------------------ */
@@ -139,12 +368,13 @@ class EasynApp {
     this.currentFileName = `${lesson.id}.easyn`;
     this.lessonSelect.value = lesson.id;
 
-    this.lessonCard.classList.remove('hidden');
+    this.lessonCard.classList.toggle('hidden', !this.panels.lessonCard);
     this.lessonConcept.textContent = lesson.concept;
     this.lessonTitle.textContent = lesson.title;
     this.lessonSummary.textContent = lesson.summary;
     this.lessonWatch.innerHTML = `<strong>What to watch:</strong> ${lesson.whatToWatch}`;
     this.lessonChallenge.textContent = lesson.challenge;
+    this._updateLessonPanelHint();
 
     this.fileBadge.textContent = this.currentFileName;
     this.editor.setCode(lesson.code);
@@ -427,8 +657,13 @@ class EasynApp {
     const nextInst = this.vm.getNextInstruction();
     this.editor.setExecutionLines(nextInst ? nextInst.line : null, state.lastInstructionLine);
 
+    // Sync CPU bit-width & signedness controls with current snapshot (important during time-travel!)
+    if (this.bitWidthSelect) this.bitWidthSelect.value = String(state.bitWidth);
+    if (this.signedModeSelect) this.signedModeSelect.value = state.signed ? 'signed' : 'unsigned';
+
     // 4. Panels
     this.registersView.render(state);
+    this.bitsView.render(state);
     this.stackView.render(state);
     this.memoryView.render(state);
     this.consoleView.render(state);
@@ -456,6 +691,18 @@ class EasynApp {
       this.loadLesson(this.lessonSelect.value);
     });
 
+    this.bitWidthSelect.addEventListener('change', () => {
+      this.pause();
+      this.vm.setWordConfig({ bitWidth: Number(this.bitWidthSelect.value) });
+      this.renderAll();
+    });
+
+    this.signedModeSelect.addEventListener('change', () => {
+      this.pause();
+      this.vm.setWordConfig({ signed: this.signedModeSelect.value === 'signed' });
+      this.renderAll();
+    });
+
     this.btnRun.addEventListener('click', () => this.toggleRun());
     this.btnStepForward.addEventListener('click', () => {
       this.pause();
@@ -470,6 +717,12 @@ class EasynApp {
     document.getElementById('btn-open-file').addEventListener('click', () => this.openFile());
     document.getElementById('btn-save-file').addEventListener('click', () => this.saveFile());
     document.getElementById('btn-reference').addEventListener('click', () => this.referenceModal.toggle());
+
+    this.btnThemeToggle.addEventListener('click', () => {
+      const isDark = document.body.classList.toggle('theme-dark');
+      this.btnThemeToggle.innerHTML = isDark ? '&#9728;' : '&#9790;';
+      this.btnThemeToggle.title = isDark ? 'Switch to Light theme' : 'Switch to Dark theme';
+    });
 
     // Lesson card buttons
     document.getElementById('btn-lesson-solution').addEventListener('click', () => {
@@ -515,6 +768,8 @@ class EasynApp {
         this.referenceModal.toggle();
       } else if (e.key === 'Escape') {
         this.referenceModal.close();
+        this.viewPopover.classList.add('hidden');
+        this.btnViewMenu.setAttribute('aria-expanded', 'false');
       } else if (e.key === 'F5') {
         e.preventDefault();
         this.toggleRun();

@@ -5,6 +5,31 @@
 
 const REFERENCE_GROUPS = [
   {
+    title: '0. Bits, Bytes & Memory Sizes (How Computers Store Everything)',
+    items: [
+      {
+        syntax: '1 Bit = 0 or 1',
+        desc: 'The smallest unit of information in a computer — a single electrical switch that is OFF (0) or ON (1).',
+        example: '# 0 = OFF, 1 = ON',
+      },
+      {
+        syntax: '1 Byte = 8 Bits (0 to 255)',
+        desc: 'Eight switches with place values 128, 64, 32, 16, 8, 4, 2, 1. Holds 256 values (0–255), enough for any ASCII character or any Easyn RAM address!',
+        example: 'set A, 65      # 01000001 = 64+1 = \'A\'\nprint_char A',
+      },
+      {
+        syntax: 'Selectable Register Width: 8 / 16 / 32-bit',
+        desc: 'Switch registers between 8-bit (1 Byte), 16-bit (2 Bytes, default), and 32-bit (4 Bytes) in Signed or Unsigned mode right from the Calculator header — and watch the OVERFLOW flag light up when math wraps around!',
+        example: '# Try 8-bit Signed: 127 + 1 wraps to -128!\nset A, 127\nadd A, 1\nprintln LAST_RESULT',
+      },
+      {
+        syntax: 'Memory Sizes: B → KB → MB → GB',
+        desc: '1 KB = 1,024 Bytes · 1 MB = 1,024 KB (~1 million bytes) · 1 GB = 1,024 MB (~1 billion bytes). Easyn uses 256 cells so every single address fits in 1 byte (@0–@255)!',
+        example: '# Open Panels -> Bits, Bytes & Memory Sizes\n# to flip live bit switches!',
+      },
+    ],
+  },
+  {
     title: '1. Static Data Declarations (Addresses @0–@63)',
     items: [
       {
@@ -178,9 +203,14 @@ const REFERENCE_GROUPS = [
         example: 'sleep 0.5',
       },
       {
-        syntax: 'input reg / input_text [addr], max',
-        desc: 'Prompt the user in the Console for a number or text string.',
-        example: 'input A',
+        syntax: 'input dest / input_char dest',
+        desc: 'Ask the user for a number (`input`) or single character ASCII byte (`input_char`) into a register (`A`), memory cell (`[score]`), or local.',
+        example: 'input A\ninput_char B',
+      },
+      {
+        syntax: 'input_text [addr] [, max_len]',
+        desc: 'Ask the user for a line of text and write it null-terminated into memory (`max_len` auto-detected from `reserve` or Heap blocks!).',
+        example: 'reserve name, 16\ninput_text [name]\nprintln [name]',
       },
       {
         syntax: 'random reg, min, max',

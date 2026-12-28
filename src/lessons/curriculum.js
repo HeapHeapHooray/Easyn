@@ -4,13 +4,14 @@
  *
  * Progression:
  *  1. The CPU Is a Calculator (Registers A–D, ALU `LAST_RESULT`, math, printing)
- *  2. Memory Mailboxes & Static Data (Addresses, `text`, `number`, `[brackets]`)
- *  3. Pointers Demystified (Storing addresses in registers, following pointers, pointer math)
- *  4. Decisions & Loops (Comparing values, Flags, conditional jumps, `sleep`)
- *  5. Functions & Observing the Stack (How `call`, `return`, `SP`, and `FP` really work!)
- *  6. Recursion & Stacking Frames (Watching multiple Stack Frames pile up & unwind)
- *  7. Dynamic Memory & The Heap (`allocate`, `free`, heap pointers, memory leaks)
- *  8. Interactive Sandbox: Calculator Prompt (`input`, `sleep`, functions, heap)
+ *  2. Bits, Bytes & Memory Sizes (Switches, 8-bit bytes 0–255, ASCII, KB/MB/GB)
+ *  3. Memory Mailboxes & Static Data (Addresses, `text`, `number`, `[brackets]`)
+ *  4. Pointers Demystified (Storing addresses in registers, following pointers, pointer math)
+ *  5. Decisions & Loops (Comparing values, Flags, conditional jumps, `sleep`)
+ *  6. Functions & Observing the Stack (How `call`, `return`, `SP`, and `FP` really work!)
+ *  7. Recursion & Stacking Frames (Watching multiple Stack Frames pile up & unwind)
+ *  8. Dynamic Memory & The Heap (`allocate`, `free`, heap pointers, memory leaks)
+ *  9. Interactive Sandbox: Calculator Prompt (`input`, `sleep`, functions, heap)
  */
 
 export const CURRICULUM = [
@@ -19,8 +20,9 @@ export const CURRICULUM = [
     number: 1,
     title: '1. The CPU Is a Calculator',
     concept: 'Calculator Slots & LAST_RESULT',
+    recommendedPanels: [],
     summary:
-      'A computer CPU is just a very fast calculator with four scratchpad memory slots (A, B, C, D) and a Calculator Screen called LAST_RESULT. Math instructions never overwrite your inputs — every answer lands in LAST_RESULT!',
+      'The computer CPU used in our simulation is just a very fast calculator with four scratchpad memory slots (A, B, C, D) and a Calculator Screen called LAST_RESULT. Math instructions never overwrite your inputs — every answer lands in LAST_RESULT!',
     whatToWatch:
       'Watch LAST_RESULT light up inside the Calculator ALU box after each math instruction while A, B, and C keep their values. Try clicking a slot value while paused to edit it live!',
     challenge:
@@ -51,12 +53,59 @@ println LAST_RESULT
 halt`,
   },
   {
-    id: 'lesson-2-memory',
+    id: 'lesson-2-bits-bytes',
     number: 2,
-    title: '2. Memory Mailboxes & Text',
-    concept: 'Static Data & Addresses',
+    title: '2. Bits, Bytes & Memory Sizes',
+    concept: 'Bits, Bytes & RAM Sizes',
+    recommendedPanels: ['bitsLab'],
     summary:
-      'Calculator slots only hold a few numbers! To store bigger things like text or lists, computers have RAM — a row of numbered mailboxes (@0 to @255). Notice the difference between `score` (the mailbox number) and `[score]` (the value INSIDE that mailbox).',
+      'Inside every computer, EVERYTHING is built from tiny ON/OFF switches called BITS (0 or 1). Grouping 8 bits makes 1 BYTE, which holds any number from 0 to 255 (256 combinations). That is why Easyn has 256 RAM addresses (@0–@255) — every address fits in 1 byte! Larger memories simply stack bytes into Kilobytes (1,024 B), Megabytes (1,024 KB), and Gigabytes (1,024 MB).',
+    whatToWatch:
+      'Click "Show Bits & Bytes Lab" below! Step through the code to watch a single `1` bit slide left across the 8 switches (1 → 2 → 4 → 8), see how `65` is `01000001` (`\'A\'`), and try clicking the bit switches yourself!',
+    challenge:
+      'Challenge: Change `set A, 65` to the byte for the letter `Z` (`90`, which is `64 + 16 + 8 + 2` = `01011010`) and run it!',
+    code: `# Lesson 2: Bits, Bytes & Memory Sizes!
+# 1 Bit = 0 or 1.  8 Bits = 1 Byte (0 to 255).
+# Open the Bits & Bytes Lab and watch Slot A's 8 switches!
+
+set A, 1                     # 00000001  (1)
+println A
+multiply A, 2                # LAST_RESULT = 2   (00000010)
+set A, LAST_RESULT
+println A
+multiply A, 2                # LAST_RESULT = 4   (00000100)
+set A, LAST_RESULT
+println A
+multiply A, 2                # LAST_RESULT = 8   (00001000)
+set A, LAST_RESULT
+println A
+
+# Text is JUST bytes too! 65 = 64 + 1 = 01000001 = 'A'
+set A, 65
+print "Byte 65 (01000001) as a letter is: "
+print_char A
+println
+
+# All 8 bits ON: 128+64+32+16+8+4+2+1 = 255 (highest address in 256-byte RAM!)
+set A, 255
+print "All 8 bits ON (11111111) = "
+println A
+halt`,
+    solution: `# Solution: Byte 90 (01011010) is the ASCII letter 'Z'
+set A, 90
+print "Byte 90 (01011010) as a letter is: "
+print_char A
+println
+halt`,
+  },
+  {
+    id: 'lesson-3-memory',
+    number: 3,
+    title: '3. Memory Mailboxes & Text',
+    concept: 'Static Data & Addresses',
+    recommendedPanels: ['memory'],
+    summary:
+      'Calculator slots only hold a few bytes! To store bigger things like text or lists, computers have RAM — a row of numbered mailboxes (@0 to @255). Notice the difference between `score` (the mailbox number) and `[score]` (the value INSIDE that mailbox).',
     whatToWatch:
       'Look at the Static Data zone (blue cells @0–@63) in the Memory Map. See how each letter of "Hello, Easyn!" sits in its own numbered cell ending with a 0 (null terminator)!',
     challenge:
@@ -91,10 +140,11 @@ println [score]
 halt`,
   },
   {
-    id: 'lesson-3-pointers',
-    number: 3,
-    title: '3. Pointers Demystified',
+    id: 'lesson-4-pointers',
+    number: 4,
+    title: '4. Pointers Demystified',
     concept: 'Pointers & Pointer Arithmetic',
+    recommendedPanels: ['memory'],
     summary:
       'A pointer is NOT magic — it is simply a number that happens to be a mailbox address! When you write `address A, nums`, Slot A holds the ADDRESS of the first number. Adding 1 to A computes the NEXT mailbox address in LAST_RESULT!',
     whatToWatch:
@@ -142,10 +192,11 @@ println [A]
 halt`,
   },
   {
-    id: 'lesson-4-loops',
-    number: 4,
-    title: '4. Decisions, Loops & Sleep',
+    id: 'lesson-5-loops',
+    number: 5,
+    title: '5. Decisions, Loops & Sleep',
     concept: 'Flags, Branches & External Words',
+    recommendedPanels: ['timeTravel'],
     summary:
       'Computers make decisions by comparing two numbers, which lights up Indicator Flags (EQUAL, GREATER, LESS, ZERO). Jump instructions check those flags to repeat code in a loop. Notice how `sleep` pauses execution cleanly!',
     whatToWatch:
@@ -183,10 +234,11 @@ println "Done!"
 halt`,
   },
   {
-    id: 'lesson-5-stack-functions',
-    number: 5,
-    title: '5. Functions & The Stack',
+    id: 'lesson-6-stack-functions',
+    number: 6,
+    title: '6. Functions & The Stack',
     concept: 'Stack Frames, SP & FP',
+    recommendedPanels: ['stack', 'cpuPointers', 'memory'],
     summary:
       'When you `call` a function, how does the CPU remember where to come back to — and where do parameters and local variables live? They all live on the STACK (purple zone @160–@255)! Every `call` builds a neat Stack Frame and `return` cleans it up.',
     whatToWatch:
@@ -235,10 +287,11 @@ function triple(n):
 end`,
   },
   {
-    id: 'lesson-6-recursion',
-    number: 6,
-    title: '6. Recursion & Stacking Frames',
+    id: 'lesson-7-recursion',
+    number: 7,
+    title: '7. Recursion & Stacking Frames',
     concept: 'Nested Stack Frames',
+    recommendedPanels: ['stack', 'cpuPointers', 'memory', 'timeTravel'],
     summary:
       'Why can a function call ITSELF without mixing up its variables? Because every call gets its OWN Stack Frame with its own copy of `n` and its own `return addr`! Stepping through factorial(4) makes recursion click forever.',
     whatToWatch:
@@ -291,10 +344,11 @@ recurse_step:
 end`,
   },
   {
-    id: 'lesson-7-heap',
-    number: 7,
-    title: '7. Dynamic Memory & The Heap',
+    id: 'lesson-8-heap',
+    number: 8,
+    title: '8. Dynamic Memory & The Heap',
     concept: 'Allocate, Free & Memory Leaks',
+    recommendedPanels: ['memory', 'heap', 'stack', 'cpuPointers'],
     summary:
       'Stack variables disappear as soon as a function returns. When you need memory that survives across functions — or whose size you only know while running — you request a block from the HEAP (amber zone @64–@159) with `allocate` and return it with `free`.',
     whatToWatch:
@@ -349,10 +403,11 @@ function fill_scores(ptr):
 end`,
   },
   {
-    id: 'lesson-8-interactive',
-    number: 8,
-    title: '8. Interactive Input & Put It Together',
+    id: 'lesson-9-interactive',
+    number: 9,
+    title: '9. Interactive Input & Put It Together',
     concept: 'User Input, Heap, Stack & Sleep',
+    recommendedPanels: ['memory', 'heap', 'stack', 'cpuPointers'],
     summary:
       'Combine everything! Ask the user for a number with `input`, store a dynamic multiplication table on the Heap, use a function on the Stack to print it with a short `sleep`, and `free` the Heap cleanly.',
     whatToWatch:

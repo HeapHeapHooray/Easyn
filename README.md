@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/title_logo.png" alt="Easyn Logo" width="280" />
+</p>
+
 # Easyn Studio
 
 > **Learn programming the right way — from the ground up.**
@@ -15,12 +19,14 @@ Most beginners either start so high-level that **pointers, stack frames, and hea
 - **Zero cryptic syscalls** — No `int 0x80` or magic register numbers. External procedures are readable words like `print [greeting]`, `sleep 0.5`, `input A`, and `allocate A, 4`.
 - **The Calculator Metaphor** — Registers `A`, `B`, `C`, `D` act as four scratchpad memory slots on a pocket calculator, and every math operation outputs its answer to the dedicated **`LAST_RESULT`** ALU screen register (never overwriting your inputs!), complete with glowing Flag LEDs (`EQUAL`, `GREATER`, `LESS`, `ZERO`, `NEGATIVE`).
 - **Transparent Stack & Functions** — Define functions easily (`function add(x, y): ... end`), and watch `call`, `local`, and `return` build and unwind **real Stack Frames** cell-by-cell in RAM (`@160–@255`), complete with Return Addresses, Saved Frame Pointers (`FP`), Arguments, and Local Variables.
+- **Calm Essential View by Default** — Opens cleanly with just the **Code Editor**, **Interactive Console**, and **Calculator (`A–D` + `LAST_RESULT`)**. Reveal the **RAM Memory Map**, **Call Stack & Frames**, **Heap Inspector**, **CPU Pointers (`IP/SP/FP`)**, and **Time Travel** anytime via **Panels ▾** or one-click lesson hints.
 - **Everything Is Viewable & Interactive**:
   - **256-cell Unified RAM Map** color-coded into Static Data (`@0–@63`), Heap (`@64–@159`), and Stack (`@160–@255`).
   - **Live SVG Pointer Tracing** — Hover any register or cell holding an address to trace an arrow straight to its target cell in RAM.
   - **Live Editing** — Click *any* Calculator Slot or *any* RAM cell while paused to change its value on the fly.
   - **Time-Travel Debugging** — Step forward, step backward, or scrub the timeline slider to inspect any past state.
-  - **Built-in 8-Lesson Interactive Curriculum** — Guided lessons from Calculator Basics → Memory → Pointers → Loops → Stack Frames → Recursion → Heap → Interactive I/O.
+  - **Built-in 9-Lesson Interactive Curriculum** — Guided lessons from Calculator Basics → **Bits, Bytes & Memory Sizes** → Memory → Pointers → Loops → Stack Frames → Recursion → Heap → Interactive I/O.
+- **Interactive Bits & Bytes Lab + Selectable Register Sizes** — Switch CPU registers between **8-bit (1B)**, **16-bit (2B, default)**, and **32-bit (4B)** in **Signed** or **Unsigned** mode with real hardware overflow wrapping & `OVERFLOW` flag, flip live bit switches (`1–4` bytes), view Memory cells in **Binary**, and explore the Memory Size Ladder (`Bit → Byte → KB → MB → GB`).
 
 ---
 

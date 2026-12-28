@@ -36,6 +36,11 @@ export const MEMORY_ZONES = Object.freeze({
   }),
 });
 
+/** Supported hardware register / word bit widths */
+export const BIT_WIDTHS = Object.freeze([8, 16, 32]);
+export const DEFAULT_BIT_WIDTH = 16;
+export const DEFAULT_SIGNED = true;
+
 /** General-purpose "Calculator Slots" */
 export const GENERAL_REGISTERS = Object.freeze(['A', 'B', 'C', 'D']);
 
@@ -94,13 +99,81 @@ export function toPrintableChar(val) {
 }
 
 /**
+ * Compute the exact numeric range and byte size for a given bit width and signedness.
+ * @param {number} bitWidth 8 | 16 | 32
+ * @param {boolean} signed
+ * @returns {{ bitWidth: number, bytes: number, signed: boolean, min: number, max: number, mod: number }}
+ */
+export function getBitWidthSpec(bitWidth = DEFAULT_BIT_WIDTH, signed = DEFAULT_SIGNED) {
+  const bits = BIT_WIDTHS.includes(bitWidth) ? bitWidth : DEFAULT_BIT_WIDTH;
+  const mod = 2 ** bits;
+  const min = signed ? -(mod / 2) : 0;
+  const max = signed ? mod / 2 - 1 : mod - 1;
+  return {
+    bitWidth: bits,
+    bytes: bits / 8,
+    signed: Boolean(signed),
+    min,
+    max,
+    mod,
+  };
+}
+
+/**
+ * Wrap an integer value to the selected bit width (Two's Complement if signed,
+ * modulo 2^N if unsigned), reporting whether hardware overflow occurred.
+ * @param {number} value
+ * @param {number} [bitWidth=16]
+ * @param {boolean} [signed=true]
+ * @returns {{ value: number, overflowed: boolean, raw: number }}
+ */
+export function wrapToBitWidth(value, bitWidth = DEFAULT_BIT_WIDTH, signed = DEFAULT_SIGNED) {
+  const intVal = Number.isFinite(value) ? Math.trunc(value) : 0;
+  const spec = getBitWidthSpec(bitWidth, signed);
+  let wrapped = ((intVal % spec.mod) + spec.mod) % spec.mod;
+  if (spec.signed && wrapped > spec.max) {
+    wrapped -= spec.mod;
+  }
+  return {
+    value: wrapped,
+    overflowed: wrapped !== intVal,
+    raw: intVal,
+  };
+}
+
+/**
+ * Format an integer as a fixed-width N-bit binary string (grouped in 8-bit bytes if > 8).
+ * @param {number} val
+ * @param {number} [bitWidth=8]
+ * @returns {string}
+ */
+export function toBinaryWidth(val, bitWidth = 8) {
+  const bits = BIT_WIDTHS.includes(bitWidth) ? bitWidth : 8;
+  const mod = 2 ** bits;
+  const intVal = Number.isFinite(val) ? Math.trunc(val) : 0;
+  const unsigned = ((intVal % mod) + mod) % mod;
+  return unsigned.toString(2).padStart(bits, '0');
+}
+
+/**
  * Format a number as a compact hex string (e.g., 0x2A).
+ * @param {number} val
+ * @param {number} [bitWidth=8]
+ * @returns {string}
+ */
+export function toHex(val, bitWidth = 8) {
+  if (!Number.isFinite(val)) return 'NaN';
+  const intVal = Math.trunc(val);
+  const digits = Math.max(2, Math.ceil(bitWidth / 4));
+  const sign = intVal < 0 ? '-' : '';
+  return `${sign}0x${Math.abs(intVal).toString(16).toUpperCase().padStart(digits, '0')}`;
+}
+
+/**
+ * Format an integer as an 8-bit binary string (low byte, e.g. 65 -> "01000001").
  * @param {number} val
  * @returns {string}
  */
-export function toHex(val) {
-  if (!Number.isFinite(val)) return 'NaN';
-  const intVal = Math.trunc(val);
-  const sign = intVal < 0 ? '-' : '';
-  return `${sign}0x${Math.abs(intVal).toString(16).toUpperCase().padStart(2, '0')}`;
+export function toBinary8(val) {
+  return toBinaryWidth(val, 8);
 }

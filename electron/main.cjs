@@ -25,7 +25,8 @@ function createWindow() {
     minWidth: 1080,
     minHeight: 700,
     title: 'Easyn Studio — Learn Programming From the Ground Up',
-    backgroundColor: '#0e131b',
+    icon: path.join(__dirname, '..', 'assets', 'icon_logo.png'),
+    backgroundColor: '#f3f5fc',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

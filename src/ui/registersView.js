@@ -17,7 +17,7 @@ const SPECIAL_META = [
   { name: 'FP', label: 'Frame Base', prefix: '@' },
 ];
 
-const FLAG_ORDER = ['EQUAL', 'GREATER', 'LESS', 'ZERO', 'NEGATIVE'];
+const FLAG_ORDER = ['EQUAL', 'GREATER', 'LESS', 'ZERO', 'NEGATIVE', 'OVERFLOW'];
 
 export class RegistersView {
   /**
@@ -45,7 +45,7 @@ export class RegistersView {
       const changed = state.changedRegisters.includes(reg);
       const ptr = state.registerPointers[reg];
       const ch = toPrintableChar(val);
-      const hex = toHex(val);
+      const hex = toHex(val, state.bitWidth);
 
       const ptrBadge = ptr
         ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="Pointer to @${ptr.targetAddr} (${ptr.kind})">&#8599; @${ptr.targetAddr} ${ptr.kind}</span>`
@@ -164,7 +164,8 @@ export class RegistersView {
 
     this.flagsEl.innerHTML = FLAG_ORDER.map((flag) => {
       const lit = Boolean(state.flags[flag]);
-      return `<span class="flag-led ${lit ? 'lit' : ''}" title="Calculator Flag ${flag}: ${lit ? 'ON' : 'OFF'}">${flag}</span>`;
+      const extraCls = flag === 'OVERFLOW' ? 'flag-overflow' : '';
+      return `<span class="flag-led ${extraCls} ${lit ? 'lit' : ''}" title="Calculator Flag ${flag}: ${lit ? 'ON' : 'OFF'}">${flag}</span>`;
     }).join('');
   }
 
@@ -175,7 +176,7 @@ export class RegistersView {
     const changed = state.changedRegisters.includes(reg);
     const ptr = state.registerPointers[reg];
     const ch = toPrintableChar(val);
-    const hex = toHex(val);
+    const hex = toHex(val, state.bitWidth);
 
     const ptrBadge = ptr
       ? `<span class="ptr-chip" data-reg="${reg}" data-target="${ptr.targetAddr}" title="Pointer to @${ptr.targetAddr} (${ptr.kind})">&#8599; @${ptr.targetAddr} ${ptr.kind}</span>`

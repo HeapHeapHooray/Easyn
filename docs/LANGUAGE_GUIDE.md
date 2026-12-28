@@ -16,8 +16,29 @@ Easyn is an intentionally simple, readable, assembly-like language where **every
 | `FP` | **Frame Pointer** — Base address of the currently active function's Stack Frame. |
 
 ### Calculator Flags
-Updated by `compare` (and math instructions update `ZERO` / `NEGATIVE`):
-- `EQUAL`, `GREATER`, `LESS`, `ZERO`, `NEGATIVE`
+Updated by `compare` (and math instructions update `ZERO`, `NEGATIVE`, and `OVERFLOW`):
+- `EQUAL`, `GREATER`, `LESS`, `ZERO`, `NEGATIVE`, `OVERFLOW`
+
+### Selectable Register Bit Width (`8-bit`, `16-bit`, `32-bit`)
+You can choose the CPU register/word size and signedness right in the Calculator panel header:
+
+| Mode | Bytes | Signed Range (Two's Complement) | Unsigned Range |
+|---|---|---|---|
+| **8-bit** | 1 Byte | `-128` to `127` | `0` to `255` |
+| **16-bit** *(default)* | 2 Bytes | `-32,768` to `32,767` | `0` to `65,535` |
+| **32-bit** | 4 Bytes | `-2,147,483,648` to `2,147,483,647` | `0` to `4,294,967,295` |
+
+When an arithmetic result exceeds the selected range, the ALU wraps the result just like real hardware and lights up the **`OVERFLOW`** Flag LED!
+
+### Bits, Bytes & Memory Sizes
+At the hardware level, computers store everything as **bits** (tiny `0` / `1` switches):
+- **1 Bit**: `0` (OFF) or `1` (ON).
+- **1 Byte = 8 Bits**: Place values `128, 64, 32, 16, 8, 4, 2, 1`. Holds **`2^8 = 256`** possible values (`0` through `255`), which is enough for one ASCII letter (`'A' = 65 = 01000001`) or one Easyn RAM address (`@0`–`@255`).
+- **Larger Units**:
+  - **1 Kilobyte (KB)** = `1,024` Bytes
+  - **1 Megabyte (MB)** = `1,024` KB (`1,048,576` Bytes)
+  - **1 Gigabyte (GB)** = `1,024` MB (`1,073,741,824` Bytes)
+- **Why 32-bit / 64-bit Computers Exist**: Just as 1 byte (8 bits) can address `256` mailboxes, a 32-bit pointer (4 bytes) can address ~4 GB of RAM, and a 64-bit pointer (8 bytes) can address virtually unlimited memory. Open **Panels ▾ → Bits, Bytes & Memory Sizes** (or switch Memory Map to **Binary (8-bit)**) to flip live bits!
 
 ### Unified 256-Cell RAM (`@0` – `@255`)
 | Zone | Address Range | Size | Purpose |
@@ -152,8 +173,9 @@ If the program halts while Heap blocks are still allocated, Easyn prints an educ
 | `print_number val` | Always print `val` as a number. | `print_number [score]` |
 | `print_char val` | Print a single ASCII character (`65` → `'A'`). | `print_char 65` |
 | `sleep seconds` | Pause execution for `seconds` (accepts decimals, registers, or `[addr]`). | `sleep 0.5` |
-| `input reg` | Prompt the user for a number in the Console and store in `reg`. | `input A` |
-| `input_text [addr], max_len` | Prompt the user for text and write it null-terminated at `addr`. | `input_text [buf], 16` |
+| `input dest` | Prompt the user for a number in the Console and store in `A`, `[addr]`, or a local. | `input A` / `input [score]` |
+| `input_char dest` | Prompt the user for a single character and store its ASCII byte in `dest`. | `input_char A` |
+| `input_text [addr] [, max]` | Prompt the user for text and write it null-terminated at `addr` (`max` auto-detected from `reserve` / Heap block if omitted). | `input_text [buf]` |
 | `random reg, min, max` | Put a random integer in `[min, max]` into `reg`. | `random A, 1, 6` |
 | `clear_screen` | Clear the Console output. | `clear_screen` |
 | `halt` / `stop` | Stop program execution cleanly. | `halt` |

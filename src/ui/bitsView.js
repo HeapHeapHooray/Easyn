@@ -1,0 +1,195 @@
+/**
+ * @file src/ui/bitsView.js
+ * @description Interactive Bits, Bytes & Memory Sizes Lab — dynamically adapts to 8-bit, 16-bit, or 32-bit!
+ *
+ * Teaches the physical foundation of computer memory interactively:
+ *  - Dynamically shows 1 Byte (8 switches), 2 Bytes (16 switches), or 4 Bytes (32 switches)
+ *    matching the selected CPU register bit width!
+ *  - In Signed mode (Two's Complement), highlights the leftmost Sign Bit (pink, negative weight!)
+ *    so learners can flip Signed <-> Unsigned and immediately see how negative numbers work in binary!
+ *  - Synced live with any Calculator Register (`A`, `B`, `C`, `D`, `LAST_RESULT`) or Sandbox mode.
+ *  - Visual Memory Size Ladder connecting 1 Bit -> 1 Byte -> Easyn RAM -> KB -> MB -> GB.
+ */
+
+import {
+  DEFAULT_BIT_WIDTH,
+  DEFAULT_SIGNED,
+  getBitWidthSpec,
+  toBinaryWidth,
+  toHex,
+  toPrintableChar,
+  wrapToBitWidth,
+} from '../engine/constants.js';
+
+const MEMORY_LADDER = [
+  { unit: '1 Bit', size: '0 or 1', note: 'A single tiny switch (OFF or ON).' },
+  { unit: '1 Byte', size: '8 Bits (0–255)', note: '1 ASCII letter or 1 Easyn RAM address!' },
+  { unit: '16-bit Word', size: '2 Bytes', note: '−32,768..32,767 (Signed) or 0..65,535.' },
+  { unit: '32-bit Word', size: '4 Bytes', note: 'Up to ±2.1 billion (or 4 GB of addresses!).' },
+  { unit: '1 Kilobyte (KB)', size: '1,024 Bytes', note: 'About half a page of plain text.' },
+  { unit: '1 Megabyte (MB)', size: '1,024 KB', note: 'A short song or a ~500-page book.' },
+  { unit: '1 Gigabyte (GB)', size: '1,024 MB', note: 'Over 1 billion bytes (modern RAM!).' },
+];
+
+function compactWeight(bitPos, isSignBit) {
+  const val = 2 ** bitPos;
+  const prefix = isSignBit ? '−' : '';
+  if (val >= 1_000_000_000) return `${prefix}${(val / 1e9).toFixed(1)}G`;
+  if (val >= 1_000_000) return `${prefix}${Math.round(val / 1e6)}M`;
+  if (val >= 10_000) return `${prefix}${Math.round(val / 1024)}K`;
+  return `${prefix}${val}`;
+}
+
+export class BitsView {
+  /**
+   * @param {{ onEditRegister: (regName: string, value: number) => void }} callbacks
+   */
+  constructor(callbacks) {
+    this.callbacks = callbacks;
+    this.sourceSelect = document.getElementById('bits-source-select');
+    this.introEl = document.getElementById('bits-intro');
+    this.switchesEl = document.getElementById('bits-switches');
+    this.formulaEl = document.getElementById('bits-formula');
+    this.readoutEl = document.getElementById('bits-readout');
+    this.ladderEl = document.getElementById('memory-size-ladder');
+
+    this.source = 'A'; // 'A' | 'B' | 'C' | 'D' | 'LAST_RESULT' | 'playground'
+    this.playgroundVal = 65; // 'A'
+    this.lastState = null;
+
+    this._renderLadder();
+    this._bindEvents();
+  }
+
+  _bindEvents() {
+    if (this.sourceSelect) {
+      this.sourceSelect.addEventListener('change', () => {
+        this.source = this.sourceSelect.value;
+        this.render(this.lastState);
+      });
+    }
+  }
+
+  _renderLadder() {
+    if (!this.ladderEl) return;
+    this.ladderEl.innerHTML = MEMORY_LADDER.map(
+      (row) => `
+      <div class="ladder-row">
+        <span class="ladder-unit">${row.unit}</span>
+        <span class="ladder-size mono">${row.size}</span>
+        <span class="ladder-note">${row.note}</span>
+      </div>
+    `
+    ).join('');
+  }
+
+  _getCurrentValue(state) {
+    if (this.source === 'playground' || !state) {
+      return this.playgroundVal;
+    }
+    return state.registers[this.source] ?? 0;
+  }
+
+  render(state) {
+    this.lastState = state;
+    if (!this.switchesEl) return;
+
+    const bitWidth = state?.bitWidth ?? DEFAULT_BIT_WIDTH;
+    const signed = state?.signed ?? DEFAULT_SIGNED;
+    const spec = getBitWidthSpec(bitWidth, signed);
+
+    const rawVal = this._getCurrentValue(state);
+    const { value: displayVal } = wrapToBitWidth(rawVal, bitWidth, signed);
+    const binStr = toBinaryWidth(displayVal, bitWidth);
+    const hexStr = toHex(displayVal, bitWidth);
+    const ch = toPrintableChar(displayVal);
+
+    if (this.introEl) {
+      this.introEl.innerHTML = `Currently in <strong>${spec.bitWidth}-bit ${spec.signed ? 'Signed' : 'Unsigned'}</strong> mode (<strong>${spec.bytes} Byte${spec.bytes === 1 ? '' : 's'}</strong>, range <code>${spec.min.toLocaleString()}</code> to <code>${spec.max.toLocaleString()}</code>). Click any bit switch below to flip <code>0</code> &harr; <code>1</code>!`;
+    }
+
+    // Group bits into 8-bit Bytes (Byte N-1 down to Byte 0)
+    const numBytes = bitWidth / 8;
+    let groupsHtml = '';
+    for (let byteIdx = numBytes - 1; byteIdx >= 0; byteIdx--) {
+      const startBit = byteIdx * 8 + 7; // MSB of this byte
+      const endBit = byteIdx * 8;       // LSB of this byte
+      let buttonsHtml = '';
+
+      for (let bitPos = startBit; bitPos >= endBit; bitPos--) {
+        const strIdx = bitWidth - 1 - bitPos;
+        const bit = binStr[strIdx] === '1' ? 1 : 0;
+        const isSignBit = signed && bitPos === bitWidth - 1;
+        const fullWeight = isSignBit ? -(2 ** bitPos) : 2 ** bitPos;
+        const weightLabel = compactWeight(bitPos, isSignBit);
+
+        buttonsHtml += `
+          <button
+            type="button"
+            class="bit-switch ${bit ? 'on' : 'off'} ${isSignBit ? 'sign-bit' : ''}"
+            data-bit-pos="${bitPos}"
+            title="Bit ${bitPos} (worth ${fullWeight.toLocaleString()}${isSignBit ? ' — Sign Bit!' : ''}) — click to toggle"
+          >
+            <span class="bit-weight">${weightLabel}</span>
+            <span class="bit-digit mono">${bit}</span>
+          </button>
+        `;
+      }
+
+      const byteSlice = binStr.slice((numBytes - 1 - byteIdx) * 8, (numBytes - byteIdx) * 8);
+      const byteUnsigned = parseInt(byteSlice, 2);
+      groupsHtml += `
+        <div class="byte-group">
+          <div class="byte-group-label">
+            <span>Byte ${byteIdx} (bits ${startBit}–${endBit})</span>
+            <span>0x${byteUnsigned.toString(16).toUpperCase().padStart(2, '0')}</span>
+          </div>
+          <div class="bits-switches">${buttonsHtml}</div>
+        </div>
+      `;
+    }
+
+    this.switchesEl.innerHTML = groupsHtml;
+
+    // Wire click-to-flip using BigInt so 32-bit bit-flipping is 100% exact!
+    this.switchesEl.querySelectorAll('.bit-switch').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bitPos = BigInt(Number(btn.dataset.bitPos));
+        const modBig = 1n << BigInt(bitWidth);
+        const curUnsigned = ((BigInt(displayVal) % modBig) + modBig) % modBig;
+        const toggledUnsigned = curUnsigned ^ (1n << bitPos);
+        const nextVal = wrapToBitWidth(Number(toggledUnsigned), bitWidth, signed).value;
+
+        if (this.source === 'playground') {
+          this.playgroundVal = nextVal;
+          this.render(this.lastState);
+        } else {
+          this.callbacks.onEditRegister(this.source, nextVal);
+        }
+      });
+    });
+
+    // Live binary place-value sum equation
+    const activeTerms = [];
+    for (let bitPos = bitWidth - 1; bitPos >= 0; bitPos--) {
+      const strIdx = bitWidth - 1 - bitPos;
+      if (binStr[strIdx] === '1') {
+        const isSignBit = signed && bitPos === bitWidth - 1;
+        const termVal = isSignBit ? -(2 ** bitPos) : 2 ** bitPos;
+        activeTerms.push(termVal.toLocaleString());
+      }
+    }
+    const sumFormula =
+      activeTerms.length > 0
+        ? `${activeTerms.join(' + ').replace(/\+ -/g, '− ')} = ${displayVal.toLocaleString()}`
+        : '0 = 0 (all switches OFF)';
+
+    this.formulaEl.innerHTML = `<strong>Binary math:</strong> <span class="mono">${sumFormula}</span>`;
+
+    this.readoutEl.innerHTML = `
+      <span class="bits-pill">Dec: <strong>${displayVal.toLocaleString()}</strong></span>
+      <span class="bits-pill">Hex: <strong>${hexStr}</strong></span>
+      <span class="bits-pill">ASCII: <strong>${ch ? `'${ch}'` : '—'}</strong></span>
+    `;
+  }
+}

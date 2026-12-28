@@ -7,7 +7,7 @@
 
 const IO_WORDS = new Set([
   'print', 'println', 'print_text', 'print_number', 'print_char',
-  'sleep', 'input', 'input_text', 'random', 'clear_screen', 'halt', 'stop',
+  'sleep', 'input', 'input_char', 'input_text', 'random', 'clear_screen', 'halt', 'stop',
 ]);
 
 const HEAP_WORDS = new Set(['allocate', 'free']);
