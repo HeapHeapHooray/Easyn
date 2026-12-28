@@ -214,14 +214,14 @@ body.theme-dark .brand-logo-wrap {
   background: radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, 0.14), rgba(124, 42, 232, 0.08) 65%, transparent 100%);
 }
 
-.brand-title-logo {
+.brand-icon-logo {
   height: 32px;
   width: auto;
   display: block;
   object-fit: contain;
 }
 
-body.theme-dark .brand-title-logo {
+body.theme-dark .brand-icon-logo {
   filter: drop-shadow(0 0 8px rgba(92, 225, 230, 0.3));
 }
 
@@ -231,10 +231,12 @@ body.theme-dark .brand-title-logo {
   gap: 1px;
 }
 
-.brand-tag {
-  font-weight: 800;
-  font-size: 10px;
-  letter-spacing: 0.14em;
+.brand-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
   background: var(--brand-grad);
   -webkit-background-clip: text;
   background-clip: text;
@@ -2170,11 +2172,15 @@ body.theme-dark ::-webkit-scrollbar-thumb:hover {
     min-width: 0;
   }
 
-  .brand-title-logo {
-    height: 24px;
+  .brand-icon-logo {
+    height: 26px;
   }
 
-  .brand-text {
+  .brand-title {
+    font-size: 14px;
+  }
+
+  .brand-sub {
     display: none;
   }
 
