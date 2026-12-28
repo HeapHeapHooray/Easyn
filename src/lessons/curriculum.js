@@ -6,12 +6,13 @@
  *  1. The CPU Is a Calculator (Registers A–D, ALU `LAST_RESULT`, math, printing)
  *  2. Bits, Bytes & Memory Sizes (Switches, 8-bit bytes 0–255, ASCII, KB/MB/GB)
  *  3. Memory Mailboxes & Static Data (Addresses, `text`, `number`, `[brackets]`)
- *  4. Pointers Demystified (Storing addresses in registers, following pointers, pointer math)
- *  5. Decisions & Loops (Comparing values, Flags, conditional jumps, `sleep`)
- *  6. Functions & Observing the Stack (How `call`, `return`, `SP`, and `FP` really work!)
- *  7. Recursion & Stacking Frames (Watching multiple Stack Frames pile up & unwind)
- *  8. Dynamic Memory & The Heap (`allocate`, `free`, heap pointers, memory leaks)
- *  9. Interactive Sandbox: Calculator Prompt (`input`, `sleep`, functions, heap)
+ *  4. User Input: Numbers, Letters & Text (`input`, `input_char`, `input_text`, `reserve`)
+ *  5. Pointers Demystified (Storing addresses in registers, following pointers, pointer math)
+ *  6. Decisions, Loops & Sleep (Comparing values, Flags, conditional jumps, `sleep`)
+ *  7. Functions & Observing the Stack (How `call`, `return`, `SP`, and `FP` really work!)
+ *  8. Recursion & Stacking Frames (Watching multiple Stack Frames pile up & unwind)
+ *  9. Dynamic Memory & The Heap (`allocate`, `free`, heap pointers, memory leaks)
+ * 10. Putting It All Together (`input`, `sleep`, functions, heap)
  */
 
 export const CURRICULUM = [
@@ -110,7 +111,7 @@ halt`,
       'Look at the Static Data zone (blue cells @0–@63) in the Memory Map. See how each letter of "Hello, Easyn!" sits in its own numbered cell ending with a 0 (null terminator)!',
     challenge:
       'Challenge: Add 50 to `[score]`, write `LAST_RESULT` back into `[score]`, and print the updated score.',
-    code: `# Lesson 2: Memory Mailboxes (Static Data)
+    code: `# Lesson 3: Memory Mailboxes (Static Data)
 # Words declared here get real numbered addresses starting at @0.
 
 text greeting = "Hello, Easyn!"
@@ -140,9 +141,56 @@ println [score]
 halt`,
   },
   {
-    id: 'lesson-4-pointers',
+    id: 'lesson-4-input',
     number: 4,
-    title: '4. Pointers Demystified',
+    title: '4. User Input: Numbers, Letters & Text',
+    concept: 'Interactive Input & Buffers',
+    recommendedPanels: ['memory'],
+    summary:
+      'Programs get exciting when they talk back! Easyn has three plain-English input words: `input` reads a number into a Calculator Slot or `[memory]` cell, `input_char` reads one letter as its ASCII byte, and `input_text` writes a whole word straight into reserved RAM mailboxes!',
+    whatToWatch:
+      'Press Run (or Step) and watch the Interactive Console input bar light up! Type your name, a number, and a letter, then open the Memory Map to see your typed name sitting letter-by-letter inside `[name]` ending with a 0!',
+    challenge:
+      'Challenge: Ask the user for TWO numbers (`input A` and `input B`), add them together with `add A, B`, and print `LAST_RESULT`.',
+    code: `# Lesson 4: Asking the User for Input!
+# Reserve 16 empty mailboxes in Static Data to hold the user's name.
+reserve name, 16
+
+println "What is your name?"
+input_text [name]            # Pauses and writes your text into [name]!
+
+println "Pick a lucky number:"
+input A                      # Reads a number into Calculator Slot A
+multiply A, 2                # LAST_RESULT = A * 2
+
+println "Pick a favorite letter:"
+input_char B                 # Reads 1 letter as its ASCII byte into Slot B
+
+print "Hi, "
+print [name]
+print "! Twice your number is "
+print LAST_RESULT
+print ", and '"
+print_char B
+print "' is byte "
+println B
+halt`,
+    solution: `# Solution: Interactive two-number adder
+println "Enter the first number:"
+input A
+
+println "Enter the second number:"
+input B
+
+add A, B
+print "Sum = "
+println LAST_RESULT
+halt`,
+  },
+  {
+    id: 'lesson-5-pointers',
+    number: 5,
+    title: '5. Pointers Demystified',
     concept: 'Pointers & Pointer Arithmetic',
     recommendedPanels: ['memory'],
     summary:
@@ -151,7 +199,7 @@ halt`,
       'Hover over Slot A or LAST_RESULT — a live pink pointer arrow will trace straight to the exact Memory Cell it points at! Watch the arrow hop cell-by-cell as you step forward.',
     challenge:
       'Challenge: Use pointer math (`add A, 2`) to change the 3rd item of `nums` (index 2) from 30 to 999, then print it.',
-    code: `# Lesson 3: Pointers Are Just Mailbox Numbers!
+    code: `# Lesson 5: Pointers Are Just Mailbox Numbers!
 array nums = [10, 20, 30, 40]
 
 # Store the ADDRESS of nums[0] into Slot A (no brackets!)
@@ -192,9 +240,9 @@ println [A]
 halt`,
   },
   {
-    id: 'lesson-5-loops',
-    number: 5,
-    title: '5. Decisions, Loops & Sleep',
+    id: 'lesson-6-loops',
+    number: 6,
+    title: '6. Decisions, Loops & Sleep',
     concept: 'Flags, Branches & External Words',
     recommendedPanels: ['timeTravel'],
     summary:
@@ -203,7 +251,7 @@ halt`,
       'Watch the Calculator Flag LEDs light up on `compare`, and watch `LAST_RESULT` update on `decrement A`. Try Step Backward (⏪) to rewind a loop iteration!',
     challenge:
       'Challenge: Change the countdown so it counts UP from 1 to 5 instead of down from 3.',
-    code: `# Lesson 4: Loops, Flags & Readable External Words
+    code: `# Lesson 6: Loops, Flags & Readable External Words
 text launch_msg = "Liftoff!"
 set A, 3                     # Countdown starts at 3
 
@@ -234,9 +282,9 @@ println "Done!"
 halt`,
   },
   {
-    id: 'lesson-6-stack-functions',
-    number: 6,
-    title: '6. Functions & The Stack',
+    id: 'lesson-7-stack-functions',
+    number: 7,
+    title: '7. Functions & The Stack',
     concept: 'Stack Frames, SP & FP',
     recommendedPanels: ['stack', 'cpuPointers', 'memory'],
     summary:
@@ -245,7 +293,7 @@ halt`,
       'Step carefully across `call add_and_double(4, 6)` and `local sum, 0`! Watch the Call Stack Frame Inspector AND the violet Stack cells (@255 downward) update together. Click any slot in the Frame Card to spotlight it in RAM!',
     challenge:
       'Challenge: Write a second function `triple(n)` that returns `n * 3`, and call it with `LAST_RESULT`.',
-    code: `# Lesson 6: Functions & Observing the Stack
+    code: `# Lesson 7: Functions & Observing the Stack
 # Watch the Call Stack Inspector and Stack RAM (@255 downward)!
 
 println "Calling add_and_double(4, 6)..."
@@ -287,9 +335,9 @@ function triple(n):
 end`,
   },
   {
-    id: 'lesson-7-recursion',
-    number: 7,
-    title: '7. Recursion & Stacking Frames',
+    id: 'lesson-8-recursion',
+    number: 8,
+    title: '8. Recursion & Stacking Frames',
     concept: 'Nested Stack Frames',
     recommendedPanels: ['stack', 'cpuPointers', 'memory', 'timeTravel'],
     summary:
@@ -298,7 +346,7 @@ end`,
       'Watch 4 separate `factorial` frames stack on top of each other as `SP` moves downward from @255, then watch them unwind one-by-one multiplying 1 × 2 × 3 × 4 = 24!',
     challenge:
       'Challenge: Change `call factorial(4)` to `call factorial(5)` and watch the Stack grow deeper (result: 120).',
-    code: `# Lesson 7: Recursion — Watch Multiple Stack Frames Pile Up!
+    code: `# Lesson 8: Recursion — Watch Multiple Stack Frames Pile Up!
 println "Computing factorial(4)..."
 call factorial(4)
 
@@ -344,9 +392,9 @@ recurse_step:
 end`,
   },
   {
-    id: 'lesson-8-heap',
-    number: 8,
-    title: '8. Dynamic Memory & The Heap',
+    id: 'lesson-9-heap',
+    number: 9,
+    title: '9. Dynamic Memory & The Heap',
     concept: 'Allocate, Free & Memory Leaks',
     recommendedPanels: ['memory', 'heap', 'stack', 'cpuPointers'],
     summary:
@@ -355,7 +403,7 @@ end`,
       'Watch the Heap Blocks panel and amber RAM cells (@64+) light up on `allocate`. Notice how `fill_scores` receives a Heap pointer and writes into Heap memory that survives even after `fill_scores` returns!',
     challenge:
       'Challenge: Comment out `free A` (put `#` before it) and run the program to see Easyn detect a real Memory Leak!',
-    code: `# Lesson 7: The Heap — Memory That Outlives Functions!
+    code: `# Lesson 9: The Heap — Memory That Outlives Functions!
 # Request 4 cells on the Heap; Slot A gets a pointer to @64.
 allocate A, 4, "scores"
 
@@ -403,9 +451,9 @@ function fill_scores(ptr):
 end`,
   },
   {
-    id: 'lesson-9-interactive',
-    number: 9,
-    title: '9. Interactive Input & Put It Together',
+    id: 'lesson-10-interactive',
+    number: 10,
+    title: '10. Putting It All Together',
     concept: 'User Input, Heap, Stack & Sleep',
     recommendedPanels: ['memory', 'heap', 'stack', 'cpuPointers'],
     summary:
@@ -414,7 +462,7 @@ end`,
       'When `input B` runs, type a number (like 7) into the Console input box and press Enter! Then watch your number flow through Registers, LAST_RESULT, Heap, and Stack.',
     challenge:
       'Challenge: Modify the loop to build a 6-item multiplication table instead of 5.',
-    code: `# Lesson 8: Putting Everything Together!
+    code: `# Lesson 10: Putting Everything Together!
 text prompt = "Enter a number for its times table:"
 println [prompt]
 

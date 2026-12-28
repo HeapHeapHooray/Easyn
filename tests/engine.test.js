@@ -13,7 +13,7 @@ import { CURRICULUM } from '../src/lessons/curriculum.js';
 /**
  * Helper to assemble and run a program to completion (auto-completing `sleep`).
  */
-function runToHalt(source, { maxSteps = 2000, inputs = [] } = {}) {
+function runToHalt(source, { maxSteps = 2000, inputs = [], autoInput = false } = {}) {
   const parsed = parseProgram(source);
   assert.equal(parsed.ok, true, `Parse failed: ${JSON.stringify(parsed.errors)}`);
 
@@ -27,8 +27,16 @@ function runToHalt(source, { maxSteps = 2000, inputs = [] } = {}) {
     if (vm.state.status === 'waiting_sleep') {
       vm.completeSleep();
     } else if (vm.state.status === 'waiting_input') {
-      assert.ok(inputIdx < inputs.length, 'Program requested more inputs than supplied in test');
-      const res = vm.submitInput(String(inputs[inputIdx++]));
+      let nextVal;
+      if (inputIdx < inputs.length) {
+        nextVal = String(inputs[inputIdx++]);
+      } else if (autoInput) {
+        const mode = vm.state.waitingFor?.mode;
+        nextVal = mode === 'text' ? 'Ada' : mode === 'char' ? 'Z' : '5';
+      } else {
+        assert.fail('Program requested more inputs than supplied in test');
+      }
+      const res = vm.submitInput(nextVal);
       assert.equal(res.ok, true, `Input rejected: ${res.message}`);
     } else {
       vm.step();
@@ -303,14 +311,14 @@ test('10. Friendly error hints when classic assembly mnemonics are typed', () =>
 
 test('11. Every built-in curriculum lesson and solution parses & runs cleanly', () => {
   for (const lesson of CURRICULUM) {
-    const vmCode = runToHalt(lesson.code, { inputs: [5] });
+    const vmCode = runToHalt(lesson.code, { autoInput: true });
     assert.equal(
       vmCode.state.status,
       'halted',
       `Lesson "${lesson.title}" starter code failed: ${vmCode.state.error?.message}`
     );
 
-    const vmSol = runToHalt(lesson.solution, { inputs: [5] });
+    const vmSol = runToHalt(lesson.solution, { autoInput: true });
     assert.equal(
       vmSol.state.status,
       'halted',
